@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{color-scheme:light dark}body{margin:0;font-size:14px}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>G2G Matching Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: journey rail on the left explains each step; a phone frame on the right runs the clickable flow. Stacks to one column on phones. */
+:root {
+  --bg: #EEF2F1;
+  --surface: #FFFFFF;
+  --surface-2: #F5F8F7;
+  --ink: #15201F;
+  --muted: #5A6866;
+  --line: #D6DFDD;
+  --accent: #0E6B66;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DCEFEC;
+  --ok: #1F7A3E;
+  --warn: #8A5A00;
+  --warn-soft: #FFF3D6;
+  --phone: #0F1716;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1514; --surface: #17211F; --surface-2: #1D2927; --ink: #E7EFED; --muted: #9AABA8;
+    --line: #2C3B39; --accent: #4FC2B9; --accent-ink: #062321; --accent-soft: #163634;
+    --ok: #6BD48F; --warn: #F2C266; --warn-soft: #3A2E12; --phone: #000; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1514; --surface: #17211F; --surface-2: #1D2927; --ink: #E7EFED; --muted: #9AABA8;
+  --line: #2C3B39; --accent: #4FC2B9; --accent-ink: #062321; --accent-soft: #163634;
+  --ok: #6BD48F; --warn: #F2C266; --warn-soft: #3A2E12; --phone: #000; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 32px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 40px; align-items: start; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 20px 32px; } }
+
+header.intro h1 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+header.intro p { margin: 0; color: var(--muted); max-width: 60ch; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+
+.journey { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
+.journey button { width: 100%; text-align: left; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; }
+.journey button:hover { background: var(--surface); }
+.journey button[aria-current="step"] { background: var(--surface); border-color: var(--line); }
+.journey .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.journey button[aria-current="step"] .n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.journey strong { display: block; font-weight: 600; }
+.journey span.d { display: block; color: var(--muted); font-size: 14px; }
+.rule { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.rule b { color: var(--ink); font-weight: 600; }
+.journey button:not([aria-current="step"]) .rule { display: none; }
+
+.note { margin-top: 24px; padding: 14px 16px; border-radius: 10px; background: var(--warn-soft); color: var(--ink); font-size: 14px; }
+.note b { color: var(--warn); }
+
+/* phone */
+.stage { position: sticky; top: 24px; display: grid; gap: 12px; justify-items: center; }
+@media (max-width: 860px) { .stage { position: static; } }
+.phone { width: 100%; max-width: 390px; height: 760px; max-height: calc(100vh - 110px); min-height: 600px; background: var(--phone); border-radius: 44px; padding: 12px; box-shadow: 0 20px 50px -20px rgba(10, 30, 28, 0.45); }
+.screen { height: 100%; border-radius: 34px; background: var(--surface-2); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.statusbar { display: flex; justify-content: space-between; padding: 12px 24px 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.appbar { display: flex; align-items: center; gap: 8px; padding: 8px 16px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.appbar h2 { font-family: var(--font-display); font-size: 19px; margin: 0; flex: 1; }
+.iconbtn { border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 6px 4px 14px; }
+.tabbar button { border: 0; background: transparent; font-size: 11px; padding: 6px 0; color: var(--muted); cursor: pointer; border-radius: 8px; display: grid; justify-items: center; gap: 2px; }
+.tabbar button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.tabbar svg { width: 20px; height: 20px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.block { width: 100%; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.chip.grey { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.chip.ok { background: transparent; color: var(--ok); border: 1px solid currentColor; }
+
+/* notification */
+.lock { flex: 1; display: flex; flex-direction: column; padding: 24px 16px; gap: 16px; background: linear-gradient(180deg, var(--accent-soft), var(--surface-2) 70%); }
+.lock .time { font-family: var(--font-display); font-size: 64px; text-align: center; line-height: 1; margin-top: 24px; font-variant-numeric: tabular-nums; }
+.lock .date { text-align: center; color: var(--muted); margin-top: -8px; }
+.notif { text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; }
+.notif .from { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+
+/* week grid */
+.grid { display: grid; grid-template-columns: 72px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 11px; }
+.grid .h { text-align: center; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.grid .p { color: var(--muted); line-height: 1.2; align-self: center; }
+.grid .p b { color: var(--ink); font-size: 12px; display: block; }
+.cell { aspect-ratio: 1 / 1.1; border-radius: 6px; border: 1px dashed var(--line); background: var(--surface); cursor: pointer; padding: 0; font-size: 10px; font-weight: 600; display: grid; place-items: center; }
+.cell.on { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); }
+.slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.slot:first-of-type { border-top: 0; }
+.slot .t { font-weight: 600; }
+.del { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 4px; text-decoration: underline; }
+
+/* sheet */
+.sheet-back { position: absolute; inset: 0; background: rgba(5, 15, 14, 0.45); display: flex; align-items: flex-end; z-index: 5; }
+.sheet { background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 16px; display: grid; gap: 12px; max-height: 92%; overflow-y: auto; }
+.sheet h3 { font-family: var(--font-display); margin: 0; font-size: 19px; }
+label.f { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+select, input[type="text"] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 4px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.seg label { border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px; line-height: 1.25; }
+.seg label small { display: block; color: var(--muted); font-size: 11px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + label { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks input { position: absolute; opacity: 0; pointer-events: none; }
+.checks label { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.checks input:checked + label { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.checks input:checked + label::before { content: "✓ "; }
+.checks input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+.toggle input { width: 44px; height: 26px; accent-color: var(--accent); }
+
+/* invite */
+.invite { background: var(--surface); border-radius: 18px; border: 1px solid var(--line); padding: 18px; display: grid; gap: 12px; }
+.invite .big { font-family: var(--font-display); font-size: 22px; line-height: 1.2; text-wrap: balance; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 500; }
+.lockbox { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
+.status { padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; }
+.proto { border: 1px dashed var(--warn); color: var(--warn); background: transparent; border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+
+/* people */
+.people { display: flex; gap: 12px; flex-wrap: wrap; }
+.person { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; background: var(--accent-soft); color: var(--accent); }
+
+/* chat */
+.chat { display: grid; gap: 8px; }
+.msg { max-width: 82%; padding: 8px 12px; border-radius: 14px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); }
+.msg.me { justify-self: end; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.msg.bot { background: var(--accent-soft); border-color: transparent; }
+.msg .who { display: block; font-size: 11px; font-weight: 600; opacity: 0.8; }
+.composer { display: flex; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+.composer input { flex: 1; min-width: 0; }
+
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); }
+.controls button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <section>
+    <header class="intro">
+      <div class="eyebrow">AI concierge · availability matching</div>
+      <h1>Say when you're free. We'll find someone who said yes too.</h1>
+      <p>A clickable prototype of the agreed PRD. Members share their weekly slots, the concierge finds an overlap, and a hangout is posted only after both people accept. Nobody has to put themselves out there first.</p>
+    </header>
+    <ol class="journey" id="journey"></ol>
+    <div class="note"><b>Prototype only.</b> All people, places and messages are example data. Buttons with a dashed amber border stand in for the other member's actions.</div>
+  </section>
+
+  <div class="stage">
+    <div class="phone" role="region" aria-label="App prototype">
+      <div class="screen" id="screen"></div>
+    </div>
+    <div class="controls"><span>Example week: 7 to 13 December 2026</span><button type="button" data-action="reset">Start over</button></div>
+    <div class="sr" aria-live="polite" id="live"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const DATES = { Mon: "7 Dec", Tue: "8 Dec", Wed: "9 Dec", Thu: "10 Dec", Fri: "11 Dec", Sat: "12 Dec", Sun: "13 Dec" };
+  const PARTS = [
+    { id: "morning", name: "Morning", times: "before 12:00" },
+    { id: "afternoon", name: "Afternoon", times: "12:00 to 17:00" },
+    { id: "evening", name: "Evening", times: "after 17:00" }
+  ];
+  const AREAS = ["Hyde Park & Kensington", "Islington & Angel", "Shoreditch & Hackney", "Clapham & Battersea", "Camden & Primrose Hill", "Greenwich", "Richmond"];
+  const INTERESTS = ["Running", "Gallery visit", "Supper", "Yoga"];
+  const MORE = {
+    "Active": ["Walk", "Cycling", "Swimming", "Tennis", "Padel", "Climbing", "Pilates", "Gym session", "Hiking day trip"],
+    "Food and drink": ["Brunch", "Coffee", "Lunch", "Drinks", "Wine tasting", "Cooking class", "Food market"],
+    "Culture": ["Museum", "Theatre", "Cinema", "Live music", "Comedy", "Talk or lecture", "Book club"],
+    "Social": ["Pub quiz", "Board games", "Dancing", "Volunteering", "Language exchange", "Photography walk"]
+  };
+  const areaText = (s) => s.area.join(", ");
+
+  const STEPS = [
+    { id: "nudge", t: "Weekly nudge", d: "A reminder to update next week's availability.", r: "Sent <b>once a week</b>. It's only the prompt. The value is what comes back." },
+    { id: "availability", t: "Set availability", d: "Day, part of day, activity and one or more areas. One-off or repeating.", r: "Repeating slots <b>last until deleted</b>. Profile interests are <b>listed first</b>, with <b>more activities</b> below. Members can pick <b>several areas</b>. Gender and age are <b>optional</b> and must fit <b>both ways</b>." },
+    { id: "invite", t: "Private invite", d: "The concierge found an overlap. Accept or ignore.", r: "A match needs the same slot and activity and <b>at least one shared area</b>. <b>Double opt-in</b>. An ignore is <b>never shown</b> to the other member." },
+    { id: "hangout", t: "Hangout and chat", d: "Posted with the concierge as host once both accept.", r: "Both members <b>agree the visibility</b>. <b>Either</b> can approve join requests (assumption). Cap of <b>6</b> (assumption)." },
+    { id: "commons", t: "What others see", d: "The hangout in The Commons, from another member's view.", r: "Title and area only. <b>Attendees appear after asking to join</b>. <b>Exact meeting point after approval</b>." },
+    { id: "nomatch", t: "No match yet", d: "What happens to a slot nobody matched.", r: "The slot <b>stays open</b> and the member is notified later. They're <b>never asked to post it</b> themselves." }
+  ];
+
+  const fresh = () => ({
+    screen: "nudge",
+    slots: [
+      { id: 1, day: "Sat", part: "morning", activity: "Running", area: ["Hyde Park & Kensington", "Richmond"], repeat: true },
+      { id: 2, day: "Wed", part: "evening", activity: "Supper", area: ["Islington & Angel", "Shoreditch & Hackney"], repeat: false }
+    ],
+    prefs: { gender: "No preference", age: "No preference" },
+    saved: false,
+    sheet: null,
+    invite: "pending", // pending | waiting | matched | ignored
+    joinReq: "pending", // pending | approved | declined
+    visibility: { me: true, other: false },
+    chat: [
+      { who: "bot", text: "You're both in for Saturday morning. I've posted the hangout and I'm hosting. Meeting point: Speke's Monument, Hyde Park, 08:30." },
+      { who: "Maya", text: "Hi! I usually do about 8k at an easy pace. Does that suit you?" }
+    ],
+    viewer: "browsing", // browsing | requested | approved
+    nextId: 3
+  });
+  let S = fresh();
+
+  const $screen = document.getElementById("screen");
+  const $journey = document.getElementById("journey");
+  const $live = document.getElementById("live");
+  const say = (m) => { $live.textContent = ""; setTimeout(() => { $live.textContent = m; }, 30); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const part = (id) => PARTS.find((p) => p.id === id);
+  const short = (a) => ({ "Running": "Run", "Gallery visit": "Art", "Supper": "Eat", "Yoga": "Yoga", "Brunch": "Eat", "Walk": "Walk", "Tennis": "Ten", "Pub quiz": "Quiz", "Cinema": "Film" }[a] || a.slice(0, 4));
+
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.5 4.5 4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+  };
+
+  function tabbar(active) {
+    const tabs = [["nudge", "Home", ICONS.home], ["availability", "My week", ICONS.cal], ["invite", "Matches", ICONS.spark], ["commons", "Commons", ICONS.people]];
+    return '<nav class="tabbar" aria-label="App sections">' + tabs.map(([id, l, ic]) =>
+      `<button type="button" data-go="${id}" ${active === id ? 'aria-current="page"' : ""}>${ic}<span>${l}</span></button>`).join("") + "</nav>";
+  }
+  const status = '<div class="statusbar" aria-hidden="true"><span>9:41</span><span>5G</span></div>';
+  const appbar = (title, back) => `<div class="appbar">${back ? `<button class="iconbtn" type="button" data-go="${back}" aria-label="Back">‹ Back</button>` : ""}<h2>${title}</h2></div>`;
+
+  // ---------- screens ----------
+  function vNudge() {
+    return status + `<div class="lock">
+      <div class="time" aria-hidden="true">18:00</div><div class="date" aria-hidden="true">Sunday 6 December</div>
+      <button type="button" class="notif" data-go="availability">
+        <span class="from"><span>G2G Concierge</span><span>now</span></span>
+        <strong>Plans for next week?</strong>
+        <span class="small">Update your availability for 7 to 13 December. Your 1 repeating slot is already in.</span>
+      </button>
+      <p class="small muted" style="text-align:center;margin:0">Tap the notification to open the app.</p>
+    </div>`;
+  }
+
+  function vAvailability() {
+    const has = (d, p) => S.slots.find((s) => s.day === d && s.part === p);
+    let grid = '<div class="grid" role="grid" aria-label="Your week, 7 to 13 December"><div></div>' + DAYS.map((d) => `<div class="h">${d}</div>`).join("");
+    PARTS.forEach((p) => {
+      grid += `<div class="p"><b>${p.name}</b>${p.times}</div>`;
+      DAYS.forEach((d) => {
+        const s = has(d, p.id);
+        grid += `<button type="button" class="cell ${s ? "on" : ""}" data-cell="${d}|${p.id}" aria-label="${d} ${p.name}, ${p.times}: ${s ? esc(s.activity) + " in " + esc(areaText(s)) + (s.repeat ? ", repeats weekly" : "") : "free, add a slot"}">${s ? esc(short(s.activity)) + (s.repeat ? "↻" : "") : ""}</button>`;
+      });
+    });
+    grid += "</div>";
+
+    const list = S.slots.length ? S.slots.map((s) => `<div class="slot"><div>
+        <div class="t">${s.day} ${DATES[s.day]} · ${part(s.part).name} <span class="muted small">(${part(s.part).times})</span></div>
+        <div class="small">${esc(s.activity)} · ${esc(areaText(s))}</div>
+        <div class="row" style="margin-top:4px">${s.repeat ? '<span class="chip">↻ Every week until deleted</span>' : '<span class="chip grey">This week only</span>'}</div>
+      </div><button type="button" class="del" data-del="${s.id}" aria-label="Delete ${s.day} ${part(s.part).name} ${esc(s.activity)}">Delete</button></div>`).join("")
+      : '<p class="muted small" style="margin:0">No slots yet. Tap a square in the grid to add one.</p>';
+
+    const body = `
+      <p class="small muted" style="margin:0">Tap a square to add when you're free. Nobody sees this. It's only used to find matches.</p>
+      <div class="card">${grid}</div>
+      <div class="card"><h3>Your slots</h3>${list}
+        <button type="button" class="btn block" style="margin-top:10px" data-action="add">Add a slot</button></div>
+      <div class="card">
+        <h3>Who you'd like to meet</h3>
+        <p class="small muted" style="margin:0 0 10px">Optional. We only match you with people whose preferences also include you.</p>
+        <div style="display:grid;gap:10px">
+          <label class="f" for="pref-gender">Gender
+            <select id="pref-gender" data-pref="gender">${["No preference", "Women", "Men"].map((o) => `<option ${S.prefs.gender === o ? "selected" : ""}>${o}</option>`).join("")}</select></label>
+          <label class="f" for="pref-age">Age group
+            <select id="pref-age" data-pref="age">${["No preference", "Around my age (±5 years)", "25 to 34", "35 to 44", "45 and over"].map((o) => `<option ${S.prefs.age === o ? "selected" : ""}>${o}</option>`).join("")}</select></label>
+        </div>
+      </div>
+      ${S.saved
+        ? `<div class="status" role="status">Saved. We'll look for matches tonight and send any invites by 20:00.</div>
+           <button type="button" class="btn primary block" data-go="invite">See your matches</button>`
+        : `<button type="button" class="btn primary block" data-action="save">Save my week</button>`}
+    `;
+    return status + appbar("My week") + `<div class="body">${body}</div>` + tabbar("availability") + sheet();
+  }
+
+  function sheet() {
+    if (!S.sheet) return "";
+    const f = S.sheet;
+    const opt = (arr, v) => arr.map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("");
+    return `<div class="sheet-back" data-action="close-bg"><form class="sheet" id="slotform" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+      <h3 id="sheet-h">Add a slot</h3>
+      <label class="f" for="f-day">Day<select id="f-day" name="day">${DAYS.map((d) => `<option value="${d}" ${d === f.day ? "selected" : ""}>${d} ${DATES[d]}</option>`).join("")}</select></label>
+      <fieldset><legend>Part of the day</legend><div class="seg">
+        ${PARTS.map((p) => `<span><input type="radio" name="part" id="f-part-${p.id}" value="${p.id}" ${p.id === f.part ? "checked" : ""}><label for="f-part-${p.id}">${p.name}<small>${p.times}</small></label></span>`).join("")}
+      </div></fieldset>
+      <label class="f" for="f-act">Activity
+        <select id="f-act" name="activity"><optgroup label="From your profile">${opt(INTERESTS, f.activity)}</optgroup>${Object.entries(MORE).map(([g, list]) => `<optgroup label="${g}">${opt(list, f.activity)}</optgroup>`).join("")}</select></label>
+      <fieldset><legend>Areas <span class="muted" style="font-weight:400">(choose any)</span></legend>
+        <div class="checks">${AREAS.map((a, i) => `<span><input type="checkbox" name="area" id="f-area-${i}" value="${esc(a)}" ${f.area.includes(a) ? "checked" : ""}><label for="f-area-${i}">${esc(a)}</label></span>`).join("")}</div>
+        <p class="small muted" style="margin:2px 0 0" id="area-hint" ${f.err ? 'role="alert"' : ""}>${f.err ? "Choose at least one area." : "More areas means more chances to match."}</p>
+      </fieldset>
+      <div class="toggle"><label for="f-repeat">Repeat every week<span class="small muted" style="display:block;font-weight:400">Stays until you delete it</span></label><input type="checkbox" id="f-repeat" name="repeat" ${f.repeat ? "checked" : ""}></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn quiet" data-action="close">Cancel</button><button type="submit" class="btn primary">Add slot</button></div>
+    </form></div>`;
+  }
+
+  function vInvite() {
+    let body;
+    const facts = `<dl class="facts">
+        <dt>When</dt><dd>Saturday 12 December, morning (before 12:00)</dd>
+        <dt>What</dt><dd>Running</dd>
+        <dt>Where</dt><dd>Hyde Park & Kensington</dd>
+        <dt>Repeats</dt><dd>You both run here every week</dd></dl>`;
+    if (S.invite === "pending") {
+      body = `<div class="invite">
+        <span class="chip">New match from your week</span>
+        <div class="big">Another member also wants to go running on Saturday morning near Hyde Park. Interested?</div>
+        ${facts}
+        <div class="lockbox">${ICONS.lock}<span>You'll see who it is and chat once you've both said yes.</span></div>
+        <div class="row"><button type="button" class="btn primary" style="flex:1" data-action="accept">I'm interested</button><button type="button" class="btn" style="flex:1" data-action="ignore">Not this time</button></div>
+        <p class="small muted" style="margin:0">If you choose "Not this time", the other member isn't told.</p>
+      </div>`;
+    } else if (S.invite === "waiting") {
+      body = `<div class="invite"><span class="chip">You said yes</span>
+        <div class="big">Nice. We're waiting for the other member.</div>${facts}
+        <div class="status" role="status">Nothing is posted until they say yes too. If they don't, the slot stays open and nobody is told.</div>
+        <button type="button" class="proto" data-action="other-accepts">Prototype: the other member accepts</button></div>`;
+    } else if (S.invite === "matched") {
+      body = `<div class="invite"><span class="chip ok">✓ You're both in</span>
+        <div class="big">Saturday morning run is on.</div>
+        <p style="margin:0">The concierge has posted the hangout and is hosting it. You can now see who's going and chat.</p>
+        <button type="button" class="btn primary block" data-go="hangout">Open the hangout</button></div>`;
+    } else {
+      body = `<div class="invite"><span class="chip grey">Not this time</span>
+        <div class="big">Done. Nobody has been told.</div>
+        <p style="margin:0">Your Saturday slot stays open and we'll keep looking for someone else.</p>
+        <button type="button" class="btn block" data-action="undo-ignore">Changed my mind</button></div>`;
+    }
+    const other = `<div class="card"><h3>Wednesday supper · Islington</h3><p class="small muted" style="margin:0 0 8px">No match yet. We're still looking.</p><button type="button" class="btn quiet" style="padding:0" data-go="nomatch">See details</button></div>`;
+    return status + appbar("Matches") + `<div class="body">${body}${other}</div>` + tabbar("invite");
+  }
+
+  function vHangout() {
+    if (S.invite !== "matched") {
+      return status + appbar("Hangout", "invite") + `<div class="body"><div class="card"><h3>Not posted yet</h3><p class="small muted" style="margin:0 0 10px">The hangout only appears once both of you have accepted the invite.</p><button type="button" class="btn primary" data-go="invite">Go to the invite</button></div></div>` + tabbar("invite");
+    }
+    const going = [["You", "Y"], ["Maya", "M"]];
+    if (S.joinReq === "approved") going.push(["Tom", "T"]);
+    const vis = S.visibility.other
+      ? '<span class="chip ok">✓ Agreed by you and Maya</span>'
+      : '<span class="chip grey">You agreed · waiting for Maya</span> <button type="button" class="proto" style="margin-top:6px" data-action="maya-agrees">Prototype: Maya agrees</button>';
+    const req = S.joinReq === "pending"
+      ? `<div class="card"><h3>1 request to join</h3>
+          <div class="person" style="margin:6px 0 10px"><span class="av" aria-hidden="true">T</span><span><b>Tom</b><br><span class="small muted">Member since 2024 · Running, Cycling</span></span></div>
+          <div class="row"><button type="button" class="btn primary" data-action="approve">Approve</button><button type="button" class="btn" data-action="decline">Decline</button></div>
+          <p class="small muted" style="margin:8px 0 0">Either of you can approve. Tom is told only if you approve.</p></div>`
+      : S.joinReq === "approved" ? '<div class="status" role="status">Tom has joined. He can now see the meeting point and the chat.</div>'
+      : '<div class="status" role="status">Request declined. Tom sees only that the hangout is full for him.</div>';
+    const chat = S.chat.map((m) => m.who === "bot"
+      ? `<div class="msg bot"><span class="who">G2G Concierge · host</span>${esc(m.text)}</div>`
+      : m.who === "me" ? `<div class="msg me">${esc(m.text)}</div>`
+      : `<div class="msg"><span class="who">${esc(m.who)}</span>${esc(m.text)}</div>`).join("");
+
+    return status + appbar("Saturday morning run", "invite") + `<div class="body">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><span class="chip">Hosted by G2G Concierge</span><span class="small muted" style="font-variant-numeric:tabular-nums">${going.length} of 6 places</span></div>
+        <dl class="facts" style="margin-top:10px">
+          <dt>When</dt><dd>Sat 12 Dec, 08:30</dd>
+          <dt>Meet</dt><dd>Speke's Monument, Hyde Park</dd>
+          <dt>Repeats</dt><dd>Every Saturday</dd></dl>
+        <p class="small muted" style="margin:8px 0 0">${ICONS.lock} Only people who have joined see the meeting point.</p>
+      </div>
+      <div class="card"><h3>Going</h3><div class="people" style="margin-top:6px">${going.map(([n, i]) => `<span class="person"><span class="av" aria-hidden="true">${i}</span>${n}</span>`).join("")}</div></div>
+      <div class="card"><h3>Who can join</h3><p class="small" style="margin:0 0 6px">Open to all members. Each request needs approval.</p>${vis}</div>
+      ${req}
+      <div class="card"><h3>Chat</h3><div class="chat" aria-live="polite">${chat}</div></div>
+    </div>
+    <form class="composer" id="chatform"><label class="sr" for="chat-in">Message</label><input type="text" id="chat-in" placeholder="Message the group" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>`;
+  }
+
+  function vCommons() {
+    const posted = S.invite === "matched";
+    const n = S.joinReq === "approved" ? 3 : 2;
+    const goingNames = [["Sam", "S"], ["Maya", "M"]].concat(S.joinReq === "approved" ? [["Tom", "T"]] : []);
+    let detail;
+    if (!posted) {
+      detail = '<p class="small muted" style="margin:0">The Saturday run appears here once both matched members accept.</p>';
+    } else if (S.viewer === "browsing") {
+      detail = `<div class="lockbox">${ICONS.lock}<span>Ask to join to see who's going. The exact meeting point is shared once you're approved.</span></div>
+        <button type="button" class="btn primary block" data-action="ask">Ask to join</button>`;
+    } else if (S.viewer === "requested") {
+      detail = `<h3 style="margin-top:4px">Who's going</h3>
+        <div class="people">${goingNames.map(([n, i]) => `<span class="person"><span class="av" aria-hidden="true">${i}</span>${n}</span>`).join("")}</div>
+        <div class="status" role="status">Request sent. You'll get a notification if you're approved. If not, nobody makes a fuss about it.</div>
+        <button type="button" class="proto" data-action="viewer-approved">Prototype: Sam approves you</button>`;
+    } else {
+      detail = `<div class="status" role="status">You're in. Meeting point: Speke's Monument, Hyde Park, 08:30.</div>`;
+    }
+    return status + appbar("The Commons") + `<div class="body">
+      <p class="small muted" style="margin:0">Viewing as another member, Priya. "Sam" is you from step 4.</p>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><span class="chip">Hangout</span>${posted ? `<span class="small muted" style="font-variant-numeric:tabular-nums">${n} going · ${6 - n} places left</span>` : ""}</div>
+        <h3 style="margin-top:8px">Saturday morning run</h3>
+        <p class="small" style="margin:0 0 10px">Hyde Park & Kensington · Sat 12 Dec, morning · Every Saturday</p>
+        ${detail}
+      </div>
+      <div class="card"><h3>Thursday gallery visit</h3><p class="small" style="margin:0">South Bank · Thu 10 Dec, evening</p><p class="small muted" style="margin:6px 0 0">3 going · 3 places left</p></div>
+    </div>` + tabbar("commons");
+  }
+
+  function vNoMatch() {
+    return status + appbar("Wednesday supper", "invite") + `<div class="body">
+      <div class="card"><span class="chip grey">Still looking</span>
+        <h3 style="margin-top:8px">Supper · Islington & Angel</h3>
+        <p class="small" style="margin:0">Wed 9 Dec, evening (after 17:00) · This week only</p></div>
+      <div class="card"><h3>What happens now</h3>
+        <ul class="small" style="margin:6px 0 0;padding-left:18px;display:grid;gap:6px">
+          <li>Your slot stays open until Wednesday afternoon.</li>
+          <li>If someone adds a matching slot, you'll get an invite straight away.</li>
+          <li>You don't need to post anything. Nothing appears in The Commons unless a match says yes.</li>
+        </ul></div>
+      <button type="button" class="btn block" data-go="availability">Change this slot</button>
+    </div>` + tabbar("invite");
+  }
+
+  const VIEWS = { nudge: vNudge, availability: vAvailability, invite: vInvite, hangout: vHangout, commons: vCommons, nomatch: vNoMatch };
+
+  function renderJourney() {
+    $journey.innerHTML = STEPS.map((s, i) => `<li><button type="button" data-go="${s.id}" ${S.screen === s.id ? 'aria-current="step"' : ""}>
+      <span class="n">${i + 1}</span><span><strong>${s.t}</strong><span class="d">${s.d}</span><span class="rule">${s.r}</span></span></button></li>`).join("");
+  }
+  function render(focusSel) {
+    $screen.innerHTML = VIEWS[S.screen]();
+    renderJourney();
+    const f = focusSel && $screen.querySelector(focusSel);
+    if (f) f.focus();
+  }
+  function go(id) { S.screen = id; S.sheet = null; render(); const h = $screen.querySelector("h2, .big, .notif"); say(STEPS.find((s) => s.id === id)?.t || id); }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go],[data-action],[data-cell],[data-del]");
+    if (!t) return;
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.cell) {
+      const [day, p] = t.dataset.cell.split("|");
+      const ex = S.slots.find((s) => s.day === day && s.part === p);
+      S.sheet = ex ? null : { day, part: p, activity: INTERESTS[0], area: [AREAS[0]], repeat: false };
+      if (ex) { say(`${day} ${part(p).name}: ${ex.activity}. Delete it from the list below to free this slot.`); return; }
+      return render("#f-act");
+    }
+    if (t.dataset.del) { S.slots = S.slots.filter((s) => s.id !== +t.dataset.del); S.saved = false; render(); return say("Slot deleted"); }
+    const a = t.dataset.action;
+    if (a === "close-bg" && e.target !== t) return;
+    switch (a) {
+      case "reset": S = fresh(); render(); return say("Prototype reset");
+      case "add": S.sheet = { day: "Sun", part: "morning", activity: "Yoga", area: [AREAS[3]], repeat: true }; return render("#f-day");
+      case "close": case "close-bg": S.sheet = null; return render();
+      case "save": S.saved = true; render(); return say("Week saved");
+      case "accept": S.invite = "waiting"; render(); return say("You said yes. Waiting for the other member.");
+      case "ignore": S.invite = "ignored"; render(); return say("Ignored. Nobody has been told.");
+      case "undo-ignore": S.invite = "pending"; return render();
+      case "other-accepts": S.invite = "matched"; render(); return say("You're both in. Hangout posted.");
+      case "maya-agrees": S.visibility.other = true; render(); return say("Visibility agreed by both");
+      case "approve": S.joinReq = "approved"; S.chat.push({ who: "bot", text: "Tom has joined. Welcome, Tom! See you all at 08:30." }); render(); return say("Tom approved");
+      case "decline": S.joinReq = "declined"; return render();
+      case "ask": S.viewer = "requested"; render(); return say("Request sent. You can now see who's going.");
+      case "viewer-approved": S.viewer = "approved"; render(); return say("Approved. Meeting point shown.");
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset.pref) { S.prefs[e.target.dataset.pref] = e.target.value; S.saved = false; render("#" + e.target.id); }
+  });
+
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.target.id === "slotform") {
+      const fd = new FormData(e.target);
+      const day = fd.get("day"), p = fd.get("part"), areas = fd.getAll("area");
+      if (!areas.length) {
+        S.sheet = { day, part: p, activity: fd.get("activity"), area: [], repeat: fd.get("repeat") === "on", err: true };
+        render("#f-area-0"); return say("Choose at least one area.");
+      }
+      S.slots = S.slots.filter((s) => !(s.day === day && s.part === p));
+      S.slots.push({ id: S.nextId++, day, part: p, activity: fd.get("activity"), area: areas, repeat: fd.get("repeat") === "on" });
+      S.slots.sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || PARTS.findIndex((q) => q.id === x.part) - PARTS.findIndex((q) => q.id === y.part));
+      S.sheet = null; S.saved = false; render(); say("Slot added");
+    }
+    if (e.target.id === "chatform") {
+      const v = e.target.querySelector("input").value.trim();
+      if (!v) return;
+      S.chat.push({ who: "me", text: v });
+      if (S.chat.filter((m) => m.who === "me").length === 1) S.chat.push({ who: "Maya", text: "Perfect, see you there!" });
+      render("#chat-in");
+      const b = $screen.querySelector(".body"); if (b) b.scrollTop = b.scrollHeight;
+    }
+  });
+
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) { S.sheet = null; render(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
