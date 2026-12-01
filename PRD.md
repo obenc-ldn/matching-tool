@@ -23,7 +23,7 @@ Members want new, like-minded company for things they already do. They could pos
    - one-off or repeating. A repeating slot stays until the member deletes it.
 
    Gender and age-group preferences are optional.
-3. **Matching.** The concierge looks for members with the same slot and activity and an overlapping area. Any gender or age preferences must be satisfied on both sides.
+3. **Matching.** The concierge looks for members with the same slot and activity who share at least one area. Any gender or age preferences must be satisfied on both sides.
 4. **Private invite.** Both members get an invite: "Another member also wants to do this at this time. Interested?" Each can accept or ignore. An ignore is never shown to the other member.
 5. **Hangout.** Once both accept, the concierge posts the hangout and acts as host. The two members get a chat thread and agree the visibility setting together.
 6. **Join requests.** Other members see the title and area. They can ask to join, and a request must be approved.
@@ -73,10 +73,6 @@ The slot stays open, and the member is notified if a match turns up later. They 
 - **400 London members are enough for matches.** If around 40% update each week, that's roughly 160 people spread across 21 slots, several activities and many areas. Allowing several areas per slot widens the overlap.
 - **Members will keep updating their availability every week.**
 - **Join requests:** either original member can approve, and groups are capped at 6. Neither is confirmed yet.
-
-## Open questions
-
-- **Area matching rule:** is sharing at least one area enough for a match?
 
 ## Measuring success
 
