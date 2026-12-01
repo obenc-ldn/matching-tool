@@ -1,8 +1,8 @@
 # PRD: "I'd go if…" (member suggestions)
 
-Status: agreed, 1 December 2026. Gallery placements added 1 December 2026.
+Status: agreed, 1 December 2026. Gallery placements, the cold-start plan and the link with matching added 1 December 2026.
 Prototype: https://obenc-ldn.github.io/matching-tool/prototype-id-go-if/
-Alternative to: [availability matching](PRD.md)
+Works with: [availability matching](PRD.md). The two started as alternatives. They now feed each other (see "How the two features work together").
 
 ## Problem
 
@@ -59,6 +59,35 @@ We considered and rejected a card at the top of the Gallery. It hides the ideas 
 
 **Verdict:** "I'd go if…" is the stronger bet for engagement and opens. Matching is the stronger bet for producing hangouts without public exposure. The risk with "I'd go if…" is that it looks busy: plenty of interest and few meet-ups. So success is judged on activities that actually happen, not on votes.
 
+## How the two features work together
+
+Availability matching and "I'd go if…" feed each other, so neither starts from nothing:
+
+- **An "Interested" tap is a hint of availability.** When a member taps Interested on an idea with a rough time, the concierge can treat it as a possible slot for matching. It's used privately, only to send the usual double opt-in invite, and is never shown to anyone.
+- **Unmatched slots become anonymous ideas.** When 3 or more members have the same activity, part of the day and area with no match, the concierge can post it as an idea: "3 members would go to a Sunday morning swim in Hampstead". No names are shown, only the count and the area. Members can then tap Interested or host it.
+- **One measure for both.** Activities that actually happen are counted together, labelled by where they came from: a match, an idea hosted by a member, an idea hosted by the concierge, or an idea created from unmatched slots.
+
+Privacy: members are told in plain language that their availability and interest can be used this way, and they can turn it off in settings. An anonymous idea needs at least 3 members, so it never points to one person's routine.
+
+## Getting started (the cold start)
+
+The biggest hurdle for both features is getting members to fill them in at the start. An empty list, or a concierge with nothing to match, tells a new user "nobody's here", which is the same fear again. The app is new, so usage history is thin. Profile interests and areas are reliable from day one.
+
+- **Pilot group:** 40 to 60 of the most active London members, concentrated in 2 or 3 neighbouring areas so there are enough people to match. It runs for 4 weeks before opening to all London members.
+- **Run by hand first:** before launch, Oben and Ludo seed 10 to 15 ideas, labelled "Suggested by Get2Gether". During the pilot they match people and host fallback activities themselves, through the concierge account. This shows what the automation needs to do.
+- **Prefilled, one-tap questions:** start from profile interests and areas ("Swimming, north London?"). The member confirms or edits, and each answer improves the next suggestion. Usage history is used only once it's reliable.
+- **The smallest first step:**
+  - Matching: one slot, not the full week.
+  - I'd go if…: a vote, not a suggestion.
+- **A weekly concierge message:** a push notification opens the concierge chat in Messages, with one-tap replies. Members can also answer in their own words, and the concierge turns the answer into a slot or an idea. Weeks 1 and 2 are in-app only. WhatsApp is added in weeks 3 and 4 to compare reply rates.
+- **Ask at moments of intent:** for example when an event is full, when a search finds nothing, right after an event, and during onboarding for new members.
+- **Show activity before asking:** for example "8 members near you are free Saturday morning", shown before the request to add availability.
+
+**Measures for the pilot:**
+- the share of the pilot group who take part within 14 days
+- the reply rate to the weekly concierge message, by channel
+- the share of ideas and matches that come from members rather than from Oben and Ludo. The target is more than half by week 4.
+
 ## Smallest useful release
 
 - Create a suggestion: activity, area, day, part of the day and an optional note
@@ -113,6 +142,10 @@ These mitigations would soften public counts without hiding them:
 - **400 London members create enough suggestions and interest.** Roughly 160 weekly active members need to keep several suggestions alive at once.
 - **6 interested, 7 days and 21 days are the right numbers.** Tune them after the pilot.
 - **Offering "Post an idea" first won't take posts away from hangouts that would have happened anyway.**
+- **Profile interests and areas are good enough to prefill from**, since usage history is still thin.
+- **WhatsApp gets more replies than push notifications.** Test it in weeks 3 and 4 of the pilot.
+- **Matching by hand in the pilot reflects what the AI concierge can do later.**
+- **Members are comfortable with their interest and availability being used across both features**, given a plain explanation and a way to turn it off.
 - **The concierge fallback won't put members off hosting** by teaching them to wait for Get2Gether.
 - **Interested members can match the suggested rough time** when the concierge invites them.
 
@@ -134,4 +167,4 @@ These mitigations would soften public counts without hiding them:
   - the share of interest marked in the feed section compared with the full list
 - **Signals of the fear:** share of suggestions that expire with 0 or 1 interested. Also whether members whose first suggestion got few votes ever post again, compared with those whose first suggestion did well.
 - **Guardrails:** no-show rate, and reports or blocks after an activity.
-- **Comparing with matching:** 400 members is too few for a reliable A/B test. Show both concepts in the interviews, then pilot one at a time for 4 weeks each and compare the main measure.
+- **Comparing with matching:** the two run together in the pilot. 400 members is too few for a reliable A/B test, so compare them by labelling each activity that happens with where it came from (see "How the two features work together"). The interviews still show both concepts, to learn which one members find less frightening.
