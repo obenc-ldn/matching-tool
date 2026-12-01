@@ -255,6 +255,37 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
 .screen.bigtext .twobtn { grid-template-columns: 1fr; }
 .screen.bigtext .ev .foot { flex-wrap: wrap; }
 .screen.bigtext .ibar .acts, .screen.bigtext .ibar .acts > * { width: 100%; }
+/* feed section (rail) */
+.railsec { display: grid; gap: 10px; }
+.rail-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.rail-h .link { white-space: nowrap; flex: none; min-height: 44px; }
+.rail { list-style: none; margin: 0 -16px; padding: 0 16px 4px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail > li { flex: none; width: 236px; scroll-snap-align: start; display: flex; }
+.mini { flex: 1; min-width: 0; background: var(--app-card); border: 1px dashed #5A5A5A; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.mini .tag { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #F2C266; }
+.mini h4 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 18px; line-height: 1.25; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mini .meta { margin: 0; font-size: 13px; color: #E6E6E6; }
+.mini .by { margin: 0; font-size: 12px; color: var(--app-muted); }
+.mini .chip { align-self: flex-start; }
+.mfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--app-line); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.mfoot .cnt { font-size: 14px; font-weight: 500; }
+.mfoot .tog { padding: 8px 12px; font-size: 14px; }
+.mini-end { justify-content: center; border-style: solid; }
+.screen.bigtext .rail { flex-direction: column; overflow: visible; scroll-snap-type: none; }
+.screen.bigtext .rail > li { width: auto; }
+/* search field becomes a real input */
+.search .field { cursor: text; }
+.search .field input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 0; color: var(--app-ink); font-family: var(--serif); font-size: 15px; outline: none; }
+.search .field input::placeholder { color: var(--app-muted); }
+.search .field:focus-within { outline: 3px solid var(--app-blue); outline-offset: 2px; }
+/* Post a Hangout choice */
+.choice { width: 100%; text-align: left; display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; background: var(--app-card); border: 1px solid var(--app-line); border-radius: 16px; padding: 14px; color: var(--app-ink); cursor: pointer; }
+.choice.rec { border-color: #5A4618; background: linear-gradient(135deg, #2E2410, #121212 70%); }
+.choice .spark { background: rgba(242,194,102,.15); color: #F2C266; }
+.choice b { display: block; font-weight: 500; font-size: 16px; }
+.choice .s { display: block; font-size: 13px; color: var(--app-muted); }
 .controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 </style>
 </head>
@@ -264,7 +295,7 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
     <header class="intro">
       <div class="eyebrow">Get2Gether · I'd go if…</div>
       <h1>Say what you'd go to. Someone else can host it.</h1>
-      <p>A clickable prototype of the agreed PRD, built into the current app. Members post ideas, others tap Interested, and anyone can host. If 6 members are interested and nobody hosts within a week, the concierge does.</p>
+      <p>A clickable prototype of the agreed PRD, built into the current app. Ideas live in The Gallery in three places: a section in the feed for voting, a choice inside Post a Hangout, and a prompt when a search finds nothing. Anyone can host an idea. If 6 members are interested and nobody hosts within a week, the concierge does.</p>
     </header>
     <ol class="journey" id="journey"></ol>
     <div class="note"><b>Prototype only.</b> People, places and messages are example data, and photos are replaced by colour blocks. Buttons with a dashed amber border stand in for other members' actions. You are Sam. Members, Connections, Messages and Profile are existing screens that this feature doesn't change.</div>
@@ -301,8 +332,8 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
   const THRESHOLD = 6;
 
   const STEPS = [
-    { id: "suggest", t: "Suggest something", where: "Gallery → I'd go if… → Suggest", d: "A wish, not a plan: what, where, a rough time and an optional note.", r: "The suggester <b>doesn't commit to organise</b> anything. Their <b>name is shown</b>. The rough time uses the same <b>Morning, Afternoon and Evening</b> as matching." },
-    { id: "interest", t: "Mark interest", where: "Gallery → I'd go if…", d: "Tap Interested on anything you'd go to. Tap again to undo.", r: "Counts are <b>public from the first tap, including 0</b>. That's the hypothesis to test. Listed <b>newest first</b> (an open decision). The button is a <b>toggle</b> that announces its state and the count." },
+    { id: "suggest", t: "Suggest something", where: "Gallery → Post a Hangout → Post an idea", d: "A wish, not a plan: what, where, a rough time and an optional note.", r: "Offered <b>at the moment of fear</b>, inside Post a Hangout. A search that finds nothing also offers <b>\"Suggest it as an idea\"</b>, so try searching \"tennis\" or \"swim\". The suggester <b>doesn't commit to organise</b> anything, and their <b>name is shown</b>." },
+    { id: "interest", t: "Mark interest", where: "Gallery → I'd go if… section", d: "A section of the feed, after the first two events. Tap Interested on anything you'd go to.", r: "Members can vote <b>without leaving the feed</b>. Counts are <b>public from the first tap, including 0</b>, which is the hypothesis to test. The section <b>becomes a vertical list at larger text sizes</b>, and \"See all\" means members never have to swipe." },
     { id: "host", t: "Host a suggestion", where: "Suggestion → Host this", d: "Any member can turn an idea into a live activity.", r: "The host sets the <b>date, time and meeting point</b>, with a cap of <b>6</b>. They <b>didn't have to come up with the idea</b>, and start with visible demand." },
     { id: "requests", t: "Approve join requests", where: "My plans → Your activity", d: "Interested members ask to join, and the host approves.", r: "Interested members are <b>notified first</b>. Each request <b>needs approval</b>. A declined member <b>isn't told why</b>." },
     { id: "notified", t: "Interested members hear first", where: "Push notification, as Maya", d: "What an interested member sees when the idea goes live.", r: "<b>Attendees</b> are visible only to members who've asked to join. The <b>exact meeting point</b> only to members who've been approved. Everyone else sees the area." },
@@ -385,10 +416,8 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
     const plans = `<button type="button" class="card plans" ${S.hosted && !maya ? 'data-go="activity"' : ""}>
       <span class="thumbs" aria-hidden="true"><span style="background:linear-gradient(135deg,#6b3a22,#2a160c)"></span><span style="background:linear-gradient(135deg,#9aa3ad,#3d434a)"></span></span>
       <span class="t"><b>My plans · ${nPlans}</b><span>${next}</span></span>${I.down}</button>`;
-    const entry = maya ? "" : `<button type="button" class="card ideas-entry" data-go="ideas">
-      <span class="spark">${I.bulb}</span><span><b>I'd go if…</b><span class="s">${live} ideas from members. Say what you'd go to.</span></span>${I.chev}</button>`;
-    const common = `<div class="twobtn"><button type="button" class="outline">Host an Event ${I.chev}</button><button type="button" class="outline">Post a Hangout ${I.chev}</button></div>
-      <div class="search"><div class="field">${I.search}<span>Search events and hangouts…</span></div><button type="button" class="round" aria-label="Filters">${I.filter}</button></div>
+    const common = `<div class="twobtn"><button type="button" class="outline">Host an Event ${I.chev}</button><button type="button" class="outline" ${maya ? "" : 'data-action="post-hangout"'}>Post a Hangout ${I.chev}</button></div>
+      <form class="search" id="searchform" role="search"><label class="field" for="q">${I.search}<span class="sr">Search events, hangouts and ideas</span><input type="search" id="q" name="q" value="${esc(S.q || "")}" placeholder="Search events and hangouts…" enterkeyhint="search"></label><button type="button" class="round" aria-label="Filters">${I.filter}</button></form>
       <div class="cities" aria-hidden="true"><span class="city">All Cities <em>28</em></span><span class="city on">London <em>16</em></span><span class="city">Singapore <em>12</em></span></div>`;
     const event = `<article class="ev"><div class="img" style="background:linear-gradient(160deg,#5a2f1a,#1e120b 75%)">
         <span class="cat">Drinks &amp; nightlife</span>
@@ -402,7 +431,56 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
         <div class="foot"><span class="when">Thu 10 Dec · 19:30</span><button type="button" class="white" data-go="notifs">${I.check}Going</button></div>
         <div class="extra"><div class="row"><span class="chip blue">${small(I.spark)} Hosted by the concierge</span><span class="chip">From Tom's suggestion</span></div></div></article>` : "";
     const viewas = maya ? `<div class="viewas">Viewing as Maya, who tapped Interested on the swim. Sam (you) is hosting.</div>` : "";
-    return status + `<div class="scroll">${viewas}${top}${plans}${entry}${common}${maya ? hostedCard + event : hostedCard + supperCard + event}</div>` + tabbar("gallery");
+    const event2 = `<article class="ev"><div class="img" style="background:${GRAD["Culture"]}">
+        <span class="cat">Art &amp; culture</span>
+        <span class="faces" aria-label="18 going">${av("A")}${av("R")}<span class="more">+16</span></span>
+        <h4>Late view: Old Masters</h4><span class="loc">${I.pin}Trafalgar Square · London</span></div>
+        <div class="foot"><span class="when">Thu 10 Dec · 18:30</span><button type="button" class="white" aria-disabled="true">${I.check}Requested</button></div></article>`;
+    let feed;
+    if (maya) feed = hostedCard + event;
+    else if (S.q) feed = results(event, event2, hostedCard);
+    else feed = event + event2 + rail() + hostedCard + supperCard;
+    return status + `<div class="scroll">${viewas}${top}${plans}${common}${feed}</div>` + tabbar("gallery") + sheet();
+  }
+
+  // the "I'd go if…" section in the feed: a rail that becomes a list at larger text sizes
+  function miniCard(x) {
+    const n = count(x);
+    return `<article class="mini" aria-labelledby="mh-${x.id}">
+      <span class="tag">Idea · ${esc(groupOf(x.act))}</span>
+      <h4 id="mh-${x.id}"><button type="button" class="linkish" data-go="ideas">${esc(x.title)}</button></h4>
+      <p class="meta">${esc(x.area)}<br>${DAYFULL[x.day]} ${part(x.part).name.toLowerCase()}</p>
+      <p class="by">${x.mine ? "Your suggestion" : "Suggested by " + esc(NAMES[x.by])}</p>
+      ${x.concierge ? `<span class="chip blue">${small(I.spark)} Concierge is arranging it</span>` : ""}
+      <div class="mfoot"><span class="cnt" id="mcnt-${x.id}">${n} interested</span>
+        <button type="button" class="tog" data-int="${x.id}" aria-pressed="${x.me}" aria-describedby="mcnt-${x.id}">${x.me ? I.tick : I.hand}Interested</button></div>
+    </article>`;
+  }
+  function rail() {
+    const list = S.ideas.filter((x) => !x.hosted);
+    return `<section class="railsec" aria-labelledby="rail-h">
+      <div class="rail-h"><div><h3 id="rail-h" class="h-sec" style="margin:0">I'd go if…</h3><p class="sorted">Ideas from members. Tap Interested, or host one.</p></div>
+        <button type="button" class="link" data-go="ideas">See all ${list.length}</button></div>
+      <ul class="rail">${list.map((x) => `<li>${miniCard(x)}</li>`).join("")}
+        <li><div class="mini mini-end"><p class="small muted" style="margin:0">Got an idea of your own?</p>
+          <button type="button" class="white full" data-action="suggest">${I.plus}Suggest something</button>
+          <button type="button" class="ghost full" data-go="ideas">See all ideas</button></div></li></ul>
+    </section>`;
+  }
+
+  // search results: an empty search becomes a prompt to suggest
+  function results(event, event2, hostedCard) {
+    const q = S.q.toLowerCase();
+    const evs = [["Members' Christmas party", event], ["Late view: Old Masters", event2]].concat(S.hosted ? [[S.hosted.title, hostedCard]] : []).filter(([t]) => t.toLowerCase().includes(q));
+    const ids = S.ideas.filter((x) => !x.hosted && (x.title + " " + x.act).toLowerCase().includes(q));
+    const head = `<div class="row between"><p class="sorted" role="status">${evs.length} event${evs.length === 1 ? "" : "s"} and ${ids.length} idea${ids.length === 1 ? "" : "s"} for “${esc(S.q)}”</p><button type="button" class="link" data-action="clear-search">Clear search</button></div>`;
+    const empty = evs.length ? "" : `<div class="card" style="display:grid;gap:10px;border-color:#5A4618">
+        <span class="spark" style="background:rgba(242,194,102,.15);color:#F2C266">${I.bulb}</span>
+        <div class="big">Nothing planned for “${esc(S.q)}” yet.</div>
+        <p style="margin:0">${ids.length ? `${ids.reduce((s, x) => s + count(x), 0)} members would go to something like it. Tap Interested below, or host it.` : "Post it as an idea. If others are interested, you or someone else can host it."}</p>
+        <button type="button" class="white full" data-action="suggest-q">${I.plus}Suggest “${esc(S.q)}” as an idea</button></div>`;
+    const idHtml = ids.length ? `<h3 class="h-sec">From I'd go if…</h3>` + ids.map(ideaCard).join("") : "";
+    return head + empty + evs.map(([, h]) => h).join("") + idHtml;
   }
 
   function activityCard(maya) {
@@ -497,6 +575,16 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
     const f = S.sheet;
     const dayOpts = (v) => DAYS.map((d) => `<option value="${d}" ${d === v ? "selected" : ""}>${DAYFULL[d]} ${DATES[d]}</option>`).join("");
     const partSeg = (v) => `<fieldset><legend>Part of the day</legend><div class="seg">${PARTS.map((p) => `<span><input type="radio" name="part" id="f-part-${p.id}" value="${p.id}" ${p.id === v ? "checked" : ""}><label for="f-part-${p.id}">${p.name}<small>${p.times}</small></label></span>`).join("")}</div></fieldset>`;
+    if (f.kind === "choice") {
+      return `<div class="sheet-back" data-action="close-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+        <h3 id="sheet-h">Post a hangout</h3>
+        <p style="margin:0">Not sure who'd come? Post it as an idea first. Members tap Interested, and you or anyone else can host it once people want it.</p>
+        <button type="button" class="choice rec" data-action="suggest" id="c-idea"><span class="spark">${I.bulb}</span><span><b>Post an idea</b><span class="s">No date and no promise to organise it. See who's interested.</span></span>${I.chev}</button>
+        <button type="button" class="choice" data-action="hangout-now"><span class="spark" style="background:var(--app-card-2);color:var(--app-ink)">${I.clock}</span><span><b>Post a hangout now</b><span class="s">Set the date, time and place straight away.</span></span>${I.chev}</button>
+        ${f.now ? '<div class="status" role="status">This opens the existing hangout form, which isn\'t part of this prototype.</div>' : ""}
+        <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" data-action="close">Cancel</button></div>
+      </div></div>`;
+    }
     if (f.kind === "suggest") {
       return `<div class="sheet-back" data-action="close-bg"><form class="sheet" id="suggestform" role="dialog" aria-modal="true" aria-labelledby="sheet-h" novalidate>
         <h3 id="sheet-h">I'd go if someone organised…</h3>
@@ -604,8 +692,14 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
   const VIEWS = { gallery: vGallery, ideas: vIdeas, activity: vActivity, lock: vLock, notifs: vNotifs,
     members: () => vPlaceholder("Members", "members"), connections: () => vPlaceholder("Connections", "connections"), messages: () => vPlaceholder("Messages", "messages"), profile: () => vPlaceholder("Profile", "profile") };
 
+  const guessAct = (q) => { const l = q.toLowerCase(); const all = Object.values(GROUPS).flat(); return all.find((a) => l.includes(a.toLowerCase().slice(0, 4))) || "Walk"; };
   function currentStep() {
     if (S.screen === "lock" || (S.screen === "gallery" && S.viewAs === "maya")) return "notified";
+    if (S.screen === "gallery") {
+      if (S.sheet && S.sheet.kind === "host") return "host";
+      if (S.sheet || S.q) return "suggest";
+      return "interest";
+    }
     if (S.screen === "notifs") return "concierge";
     if (S.screen === "activity") return "requests";
     if (S.screen === "ideas") {
@@ -639,8 +733,8 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
   function step(id) {
     S.viewAs = "you"; S.sheet = null;
     switch (id) {
-      case "suggest": S.screen = "ideas"; S.tab = "all"; S.sheet = { kind: "suggest", act: "Swimming", area: AREAS[0], day: "Sun", part: "morning" }; render("#f-title"); break;
-      case "interest": S.screen = "ideas"; S.tab = "all"; render(); top(); break;
+      case "suggest": S.screen = "gallery"; S.q = ""; S.sheet = { kind: "choice" }; render("#c-idea"); break;
+      case "interest": { S.screen = "gallery"; S.q = ""; render(); const r = $screen.querySelector(".railsec"), sc = $screen.querySelector(".scroll"); if (r && sc) sc.scrollTop = r.offsetTop - 60; break; }
       case "host": S.screen = "ideas"; S.tab = "all"; if (S.hosted) { S.screen = "activity"; render(); break; } S.sheet = { kind: "host", id: 1 }; render("#h-day"); break;
       case "requests": ensureHosted(); S.screen = "activity"; render(); top(); break;
       case "notified": ensureHosted(); S.screen = "lock"; S.viewer = "browsing"; render(); break;
@@ -670,6 +764,10 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
       case "reset": { const b = S.bigtext; S = fresh(); S.bigtext = b; render(); return say("Prototype reset"); }
       case "bigtext": S.bigtext = !S.bigtext; t.setAttribute("aria-pressed", S.bigtext); render(); return say(S.bigtext ? "Larger text on" : "Larger text off");
       case "suggest": S.sheet = { kind: "suggest", act: "Swimming", area: AREAS[0], day: "Sun", part: "morning" }; return render("#f-title");
+      case "suggest-q": S.sheet = { kind: "suggest", title: S.q, act: guessAct(S.q), area: AREAS[0], day: "Sun", part: "morning" }; return render("#f-title");
+      case "post-hangout": S.sheet = { kind: "choice" }; render("#c-idea"); return say("Post a hangout. Choose post an idea or post a hangout now.");
+      case "hangout-now": S.sheet = { kind: "choice", now: true }; return render();
+      case "clear-search": S.q = ""; render("#q"); return say("Search cleared");
       case "repost": S.tab = "all"; S.sheet = { kind: "suggest", title: "Board games night in Clapham", act: "Board games", area: "Clapham & Battersea", day: "Thu", part: "evening" }; return render("#f-title");
       case "close": case "close-bg": S.sheet = null; return render();
       case "bump": { const x = idea(t.dataset.id); x.others.push(...["K", "J"].filter((l) => !x.others.includes(l))); render(); return say(`${count(x)} members interested`); }
@@ -685,13 +783,18 @@ input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1p
   document.addEventListener("submit", (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    if (e.target.id === "searchform") {
+      S.q = (fd.get("q") || "").trim(); render("#q");
+      const r = $screen.querySelector(".sorted[role=status]");
+      return say(S.q ? (r ? r.textContent : "") : "Search cleared");
+    }
     if (e.target.id === "suggestform") {
       const title = (fd.get("title") || "").trim();
       const vals = { kind: "suggest", title, act: fd.get("act"), area: fd.get("area"), day: fd.get("day"), part: fd.get("part"), note: (fd.get("note") || "").trim() };
       if (!title) { S.sheet = Object.assign(vals, { err: true }); render("#f-title"); return say("Say what you'd go to."); }
       S.ideas.unshift({ id: S.nextId++, title: title.charAt(0).toUpperCase() + title.slice(1), act: vals.act, area: vals.area, day: vals.day, part: vals.part, note: vals.note, by: "S", ago: "Just now", others: [], me: false, mine: true });
-      S.sheet = null; S.tab = "all"; render(); top();
-      return say("Suggestion posted. 0 interested so far.");
+      S.sheet = null; S.tab = "all"; S.q = ""; render(); top();
+      return say(S.screen === "gallery" ? "Suggestion posted. It's first in the I'd go if section, with 0 interested so far." : "Suggestion posted. 0 interested so far.");
     }
     if (e.target.id === "hostform") {
       const x = idea(S.sheet.id);
