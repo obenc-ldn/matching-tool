@@ -1,6 +1,6 @@
 # PRD: "I'd go if…" (member suggestions)
 
-Status: agreed, 1 December 2026
+Status: agreed, 1 December 2026. Gallery placements added 1 December 2026.
 Prototype: https://obenc-ldn.github.io/matching-tool/prototype-id-go-if/
 Alternative to: [availability matching](PRD.md)
 
@@ -23,11 +23,21 @@ Members want new, like-minded company. They could post a hangout today but they 
    - an area
    - a rough time: a day and a part of the day (Morning before 12:00, Afternoon 12:00 to 17:00, Evening after 17:00), the same options as matching
    - an optional note
-2. **Browse and mark interest.** Suggestions appear in an "I'd go if…" section of the Gallery, visible to all members. Each shows the activity, area, rough time and a public count of interested members. Tapping "Interested" is a light signal, not a commitment, and can be undone.
+2. **Browse and mark interest.** Suggestions appear in an "I'd go if…" section of the Gallery feed (see "Where ideas appear in the Gallery"), visible to all members. Each shows the activity, area, rough time and a public count of interested members. Tapping "Interested" is a light signal, not a commitment, and can be undone.
 3. **Host.** Any member can tap "Host this". They set the exact date, time, meeting point and group size (up to 6). The suggestion becomes a live activity with them as host.
 4. **Notify interested members.** Everyone who marked interest is notified first. They then send a join request like everyone else, and the host approves it.
 5. **Concierge fallback.** If a suggestion reaches **6 interested** and nobody has hosted it within **7 days**, the concierge takes over. It privately invites the interested members for the suggested day and part of the day. The activity is posted once at least 2 have accepted, so the concierge never posts an empty activity.
 6. **Expiry.** Suggestions that nobody hosts expire after **21 days**.
+
+## Where ideas appear in the Gallery
+
+Ideas show up where members already are, not behind a separate entry point. Each place has its own job:
+
+1. **A section in the feed, for voting.** The "I'd go if…" section comes after the first two events. It's a sideways row of compact idea cards, each with an "Interested" button, so members can vote without leaving the feed. The cards have a dashed border and an "Idea" tag, so they aren't mistaken for real events. The row ends with a "Suggest something" card, and a "See all" link opens the full list.
+2. **A choice inside "Post a Hangout", for creating ideas.** Tapping "Post a Hangout" first offers two routes: "Post an idea" (no date, no promise to organise) or "Post a hangout now". The idea route comes first, because this is the moment the research says members give up.
+3. **A prompt when a search finds nothing.** If a search finds no events, members see "Nothing planned for … yet" with any matching ideas and their interested counts, plus "Suggest it as an idea" with the form already filled in.
+
+We considered and rejected a card at the top of the Gallery. It hides the ideas behind an extra tap and competes with "My plans".
 
 ## Why it's useful
 
@@ -52,7 +62,9 @@ Members want new, like-minded company. They could post a hangout today but they 
 ## Smallest useful release
 
 - Create a suggestion: activity, area, day, part of the day and an optional note
-- An "I'd go if…" section in the Gallery, with public interested counts
+- An "I'd go if…" section in the Gallery feed after the first two events, with public interested counts and a "See all" list
+- The "Post an idea" or "Post a hangout now" choice inside "Post a Hangout"
+- The "Suggest it as an idea" prompt when a search finds no events, with matching ideas shown
 - An "Interested" toggle that can be undone
 - "Host this": date, time, meeting point and a cap of 6, then posted as a live activity
 - Notifications for interested members when a suggestion is hosted
@@ -76,6 +88,8 @@ Comments on suggestions, merging duplicate suggestions, ranking or trending algo
 
 - The "Interested" button is a toggle that VoiceOver and TalkBack announce with its state and the count, for example "Interested, selected. 5 members interested".
 - Every action works with a tap. There are no swipe-to-vote or drag-only interactions.
+- The feed section is never swipe-only. "See all" opens the full list, screen readers read the row as a list, and at large text sizes the row becomes a vertical list.
+- The search field has a proper label, and the result count is announced.
 - Cards reflow at large text sizes: the title wraps and the buttons stack, with nothing cut off.
 - State is never shown by colour alone. "Interested" changes its label and icon as well as its colour.
 - Each part of the day shows its times, and the copy uses plain language.
@@ -86,6 +100,7 @@ These mitigations would soften public counts without hiding them:
 
 - Sort by newest by default, not by votes.
 - Show faces ("Priya and 3 others") instead of a bare number.
+- Show only ideas with 3 or more interested in the feed section, so 0-vote ideas stay on the full list. This would keep counts public but move them off the busiest screen. Worth testing in the interviews.
 - Don't send the suggester a notification when their suggestion expires with few votes.
 
 ## Assumptions we can't prove yet
@@ -97,6 +112,7 @@ These mitigations would soften public counts without hiding them:
 - **Members will host a suggestion that someone else posted.**
 - **400 London members create enough suggestions and interest.** Roughly 160 weekly active members need to keep several suggestions alive at once.
 - **6 interested, 7 days and 21 days are the right numbers.** Tune them after the pilot.
+- **Offering "Post an idea" first won't take posts away from hangouts that would have happened anyway.**
 - **The concierge fallback won't put members off hosting** by teaching them to wait for Get2Gether.
 - **Interested members can match the suggested rough time** when the concierge invites them.
 
@@ -112,6 +128,10 @@ These mitigations would soften public counts without hiding them:
   5. join requests
   6. attendance
 - **Engagement:** weekly active members, and members who mark interest at least once a week.
+- **Where ideas come from and where votes happen:**
+  - the share of suggestions created from "Post a Hangout", from an empty search and from the full list
+  - the split between "Post an idea" and "Post a hangout now"
+  - the share of interest marked in the feed section compared with the full list
 - **Signals of the fear:** share of suggestions that expire with 0 or 1 interested. Also whether members whose first suggestion got few votes ever post again, compared with those whose first suggestion did well.
 - **Guardrails:** no-show rate, and reports or blocks after an activity.
 - **Comparing with matching:** 400 members is too few for a reliable A/B test. Show both concepts in the interviews, then pilot one at a time for 4 weeks each and compare the main measure.
