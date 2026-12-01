@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{color-scheme:light dark}body{margin:0;font-size:14px}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>G2G I'd go if… prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: journey rail on the left explains each step; the phone on the right runs the flow inside the Get2Gether app (black UI, serif titles, floating tab bar). */
+:root {
+  --bg: #F2F2F0;
+  --surface: #FFFFFF;
+  --ink: #111111;
+  --muted: #5F5F5C;
+  --line: #DCDCD8;
+  --accent: #1F7AE0;
+  --warn: #8A5A00;
+  --warn-soft: #FFF3D6;
+  --serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* app tokens: the app is dark-only, so these stay fixed in both themes */
+  --app-bg: #000000;
+  --app-card: #121212;
+  --app-card-2: #1B1B1B;
+  --app-line: #3A3A3A;
+  --app-ink: #FFFFFF;
+  --app-muted: #9A9A9A;
+  --app-blue: #4DA3FF;
+  --app-red: #F0473C;
+  --app-green: #3CCB7F;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0B0B0B; --surface: #161616; --ink: #EDEDED; --muted: #A3A3A0; --line: #2C2C2C; --accent: #4DA3FF; --warn: #F2C266; --warn-soft: #33290F; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0B0B0B; --surface: #161616; --ink: #EDEDED; --muted: #A3A3A0; --line: #2C2C2C; --accent: #4DA3FF; --warn: #F2C266; --warn-soft: #33290F; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--app-blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 32px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 40px; align-items: start; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 20px 32px; } }
+.intro h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+.intro p { margin: 0; color: var(--muted); max-width: 60ch; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+.journey { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 6px; }
+.journey button { width: 100%; text-align: left; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border: 1px solid transparent; border-radius: 12px; background: transparent; cursor: pointer; }
+.journey button:hover { background: var(--surface); }
+.journey button[aria-current="step"] { background: var(--surface); border-color: var(--line); }
+.journey .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; border: 1px solid var(--line); color: var(--muted); }
+.journey button[aria-current="step"] .n { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.journey strong { display: block; font-weight: 600; }
+.journey .d { display: block; color: var(--muted); font-size: 14px; }
+.journey .where { display: block; font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+.rule { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.rule b { color: var(--ink); font-weight: 600; }
+.journey button:not([aria-current="step"]) .rule { display: none; }
+.note { margin-top: 20px; padding: 14px 16px; border-radius: 12px; background: var(--warn-soft); font-size: 14px; }
+.note b { color: var(--warn); }
+
+/* ---------- phone / app ---------- */
+.stage { position: sticky; top: 24px; display: grid; gap: 12px; justify-items: center; }
+@media (max-width: 860px) { .stage { position: static; } }
+.phone { width: 100%; max-width: 390px; height: 780px; max-height: calc(100vh - 100px); min-height: 620px; background: #1C1C1C; border-radius: 48px; padding: 10px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.55); }
+.screen { height: 100%; border-radius: 40px; background: var(--app-bg); color: var(--app-ink); overflow: hidden; display: flex; flex-direction: column; position: relative; color-scheme: dark; }
+.statusbar { display: flex; justify-content: space-between; padding: 14px 28px 4px; font-size: 14px; font-weight: 600; flex: none; }
+.scroll { flex: 1; overflow-y: auto; padding: 8px 16px 110px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.scroll > * { flex: none; }
+.scroll.nonav { padding-bottom: 20px; }
+
+.top { display: flex; align-items: center; gap: 10px; }
+.top .titles { flex: 1; min-width: 0; }
+.h-serif { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.15; margin: 0; }
+.sub { color: var(--app-muted); font-size: 15px; margin: 2px 0 0; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--app-line); background: var(--app-card); display: grid; place-items: center; position: relative; cursor: pointer; flex: none; color: var(--app-ink); padding: 0; }
+.round svg { width: 20px; height: 20px; }
+.round .count { position: absolute; top: -6px; right: -6px; background: #fff; color: #000; border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 6px; }
+.round .dot { position: absolute; top: -2px; left: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--app-blue); border: 2px solid #000; }
+.me { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #8a6a4f, #2b2018); display: grid; place-items: center; font-weight: 600; font-size: 15px; flex: none; }
+
+.card { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 18px; padding: 14px 16px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.muted { color: var(--app-muted); }
+.small { font-size: 13px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.between { justify-content: space-between; }
+
+.plans { display: flex; align-items: center; gap: 12px; cursor: pointer; width: 100%; text-align: left; }
+.thumbs { display: flex; }
+.thumbs span { width: 34px; height: 40px; border-radius: 8px; border: 2px solid #000; margin-left: -10px; }
+.thumbs span:first-child { margin-left: 0; }
+.plans .t { flex: 1; min-width: 0; }
+.plans .t b { font-weight: 500; font-size: 17px; display: block; }
+.plans .t span { font-size: 13px; color: var(--app-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.concierge { background: linear-gradient(135deg, #0F2340, #121212 70%); border-color: #26476F; cursor: pointer; width: 100%; text-align: left; display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; }
+.spark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(77,163,255,.15); color: var(--app-blue); }
+.spark svg { width: 22px; height: 22px; }
+.concierge b { display: block; font-weight: 500; font-size: 16px; }
+.concierge span.s { display: block; font-size: 13px; color: var(--app-muted); }
+.pillnew { background: var(--app-blue); color: #001428; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+
+.twobtn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.outline { border: 1px solid #5A5A5A; background: transparent; border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; cursor: pointer; color: var(--app-ink); }
+.search { display: grid; grid-template-columns: minmax(0,1fr) 52px; gap: 10px; }
+.search .field { border: 1px solid var(--app-line); background: var(--app-card); border-radius: 14px; padding: 13px 14px; display: flex; gap: 10px; align-items: center; color: var(--app-muted); font-family: var(--serif); font-size: 15px; }
+.search .field svg, .search .round svg { width: 18px; height: 18px; flex: none; }
+.search .round { width: 52px; height: auto; border-radius: 14px; }
+.cities { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.city { flex: none; border: 1px solid var(--app-line); border-radius: 999px; padding: 8px 10px 8px 16px; display: flex; gap: 8px; align-items: center; font-size: 16px; color: var(--app-muted); background: transparent; }
+.city em { font-style: normal; font-size: 13px; background: var(--app-card-2); border-radius: 999px; padding: 1px 8px; }
+.city.on { background: #fff; color: #000; border-color: #fff; }
+.city.on em { background: #E6E6E6; }
+
+.ev { border: 1px solid var(--app-line); border-radius: 20px; overflow: hidden; background: var(--app-card); }
+.ev .img { position: relative; min-height: 190px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
+.ev .img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.75)); }
+.ev .img > * { position: relative; z-index: 1; }
+.ev .cat { position: absolute; top: 14px; left: 14px; z-index: 1; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); border-radius: 999px; padding: 4px 12px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.ev .faces { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; }
+.ev .faces span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #000; margin-left: -8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.ev .faces .more { background: #000; color: #fff; width: auto; padding: 0 8px; border-radius: 999px; }
+.ev .going { position: absolute; top: 12px; right: 12px; z-index: 1; background: rgba(0,0,0,.6); border-radius: 999px; padding: 4px 10px; font-size: 12px; display: flex; gap: 6px; align-items: center; }
+.ev .going svg { width: 14px; height: 14px; }
+.ev h4 { font-family: var(--serif); font-weight: 500; font-size: 22px; line-height: 1.25; margin: 0; text-wrap: balance; }
+.ev .loc { display: flex; gap: 6px; align-items: center; font-size: 15px; color: #E6E6E6; }
+.ev .loc svg { width: 15px; height: 15px; }
+.ev .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; }
+.ev .when { font-family: var(--serif); color: var(--app-muted); font-size: 16px; }
+.ev .extra { padding: 0 16px 14px; display: grid; gap: 10px; }
+
+.white { background: #fff; color: #000; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 500; font-size: 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.white svg { width: 16px; height: 16px; }
+.ghost { background: transparent; color: var(--app-ink); border: 1px solid #5A5A5A; border-radius: 999px; padding: 10px 20px; font-size: 16px; cursor: pointer; }
+.full { width: 100%; }
+.link { background: none; border: 0; color: var(--app-blue); padding: 0; cursor: pointer; font-size: 14px; }
+.proto { border: 1px dashed #F2C266; color: #F2C266; background: transparent; border-radius: 12px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.chip { display: inline-flex; gap: 6px; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: var(--app-card-2); color: var(--app-muted); border: 1px solid var(--app-line); }
+.chip.blue { background: rgba(77,163,255,.15); color: var(--app-blue); border-color: transparent; }
+.chip.green { background: rgba(60,203,127,.14); color: var(--app-green); border-color: transparent; }
+.lockline { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--app-muted); }
+.lockline svg { width: 15px; height: 15px; flex: none; }
+.status { background: var(--app-card-2); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+
+/* tab bar */
+.tabbar { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 4; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; border-radius: 34px; background: rgba(48,48,48,.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.12); }
+.tabbar button { border: 0; background: transparent; color: var(--app-ink); display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; border-radius: 28px; font-size: 11px; cursor: pointer; position: relative; }
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button[aria-current="page"] { background: rgba(0,0,0,.45); color: var(--app-blue); }
+.tabbar .badge { position: absolute; top: 0; left: 50%; margin-left: 4px; background: var(--app-red); color: #fff; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 6px; }
+.tabbar .av { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #8a6a4f, #2b2018); }
+
+/* week grid */
+.grid { display: grid; grid-template-columns: 70px repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 11px; }
+.grid .h { text-align: center; color: var(--app-muted); font-weight: 600; }
+.grid .p { color: var(--app-muted); line-height: 1.2; align-self: center; }
+.grid .p b { color: var(--app-ink); font-size: 12px; font-weight: 600; display: block; }
+.cell { aspect-ratio: 1 / 1.15; border-radius: 7px; border: 1px dashed #444; background: transparent; cursor: pointer; padding: 0; font-size: 10px; font-weight: 600; display: grid; place-items: center; color: #000; }
+.cell.on { background: #fff; border: 1px solid #fff; }
+.cell.match { background: var(--app-blue); border-color: var(--app-blue); color: #001428; }
+.slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 0; border-top: 1px solid var(--app-line); }
+.slot:first-of-type { border-top: 0; padding-top: 4px; }
+.slot .t { font-family: var(--serif); font-size: 16px; }
+.del { border: 0; background: transparent; color: var(--app-muted); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 4px; align-self: start; }
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--app-muted); }
+select, input[type="text"] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--app-line); background: var(--app-card-2); color: var(--app-ink); }
+
+/* sheet */
+.sheet-back { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; z-index: 6; }
+.sheet { background: #161616; border-top: 1px solid var(--app-line); width: 100%; border-radius: 26px 26px 0 0; padding: 18px 16px 22px; display: grid; gap: 14px; max-height: 92%; overflow-y: auto; }
+.sheet h3 { font-family: var(--serif); font-weight: 500; margin: 0; font-size: 22px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+legend { font-size: 13px; color: var(--app-muted); padding: 0; margin-bottom: 6px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg label, .checks label { border: 1px solid var(--app-line); border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 13px; line-height: 1.25; }
+.seg label small { display: block; color: var(--app-muted); font-size: 11px; }
+.seg input, .checks input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + label, .checks input:checked + label { background: #fff; color: #000; border-color: #fff; }
+.seg input:checked + label small { color: #444; }
+.seg input:focus-visible + label, .checks input:focus-visible + label { outline: 3px solid var(--app-blue); outline-offset: 2px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.checks label { border-radius: 999px; padding: 7px 14px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
+.toggle input { width: 44px; height: 26px; accent-color: var(--app-blue); }
+
+/* notifications + invite */
+.notif { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--app-line); font-size: 14px; }
+.notif .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--app-card-2); display: grid; place-items: center; }
+.big { font-family: var(--serif); font-size: 21px; line-height: 1.3; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 14px; margin: 0; }
+.facts dt { color: var(--app-muted); }
+.facts dd { margin: 0; }
+
+/* people + chat */
+.people { display: flex; gap: 14px; flex-wrap: wrap; }
+.person { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.chat { display: grid; gap: 8px; }
+.msg { max-width: 82%; padding: 9px 13px; border-radius: 18px; font-size: 15px; background: var(--app-card-2); }
+.msg.me { justify-self: end; background: var(--app-blue); color: #001428; }
+.msg.bot { background: #0F2340; border: 1px solid #26476F; }
+.msg .who { display: block; font-size: 11px; font-weight: 600; color: var(--app-muted); margin-bottom: 1px; }
+.msg.me .who { color: #00264d; }
+.composer { display: flex; gap: 8px; padding: 10px 14px 18px; border-top: 1px solid var(--app-line); background: #0A0A0A; flex: none; }
+.composer input { flex: 1; min-width: 0; border-radius: 999px; padding: 10px 16px; }
+
+/* lock screen */
+.lock { flex: 1; display: flex; flex-direction: column; padding: 24px 14px; gap: 16px; background: radial-gradient(120% 70% at 50% 0%, #2A2A35, #000 70%); }
+.lock .time { font-family: var(--sans); font-weight: 600; font-size: 72px; text-align: center; line-height: 1; margin-top: 28px; }
+.lock .date { text-align: center; color: #CFCFCF; margin-top: -8px; }
+.push { text-align: left; width: 100%; background: rgba(60,60,60,.65); backdrop-filter: blur(16px); border: 0; border-radius: 22px; padding: 12px 14px; cursor: pointer; display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 10px; color: #fff; }
+.push .app { width: 38px; height: 38px; border-radius: 9px; background: #000; display: grid; place-items: center; font-family: var(--serif); font-size: 14px; border: 1px solid #444; }
+.push .from { font-size: 13px; color: #D0D0D0; display: flex; justify-content: space-between; }
+
+.viewas { background: #33290F; color: #F2C266; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); align-items: center; }
+.controls button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- "I'd go if…" additions ---------- */
+.ideas-entry { background: linear-gradient(135deg, #2E2410, #121212 70%); border-color: #5A4618; cursor: pointer; width: 100%; text-align: left; display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; }
+.ideas-entry .spark { background: rgba(242,194,102,.15); color: #F2C266; }
+.ideas-entry b { display: block; font-weight: 500; font-size: 16px; }
+.ideas-entry span.s { display: block; font-size: 13px; color: var(--app-muted); }
+.idea { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 20px; padding: 14px 16px; display: grid; gap: 8px; }
+.idea .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--app-muted); }
+.idea .pre { font-size: 13px; color: var(--app-muted); margin: 0; }
+.idea h4 { font-family: var(--serif); font-weight: 500; font-size: 21px; line-height: 1.25; margin: 0; text-wrap: balance; }
+.idea .meta { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: #E6E6E6; margin: 0; }
+.idea .meta svg { width: 15px; height: 15px; flex: none; margin-top: 3px; }
+.idea .inote { font-family: var(--serif); font-style: italic; font-size: 15px; color: #CFCFCF; margin: 0; }
+.idea .by { font-size: 13px; color: var(--app-muted); margin: 0; }
+.ibar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; border-top: 1px solid var(--app-line); padding-top: 12px; margin-top: 2px; }
+.ibar .cnt { font-size: 15px; font-weight: 500; }
+.ibar .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.tog { background: transparent; color: var(--app-ink); border: 1px solid #5A5A5A; border-radius: 999px; padding: 10px 16px; font-size: 15px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+.tog svg { width: 16px; height: 16px; }
+.tog[aria-pressed="true"] { background: rgba(77,163,255,.15); color: var(--app-blue); border-color: var(--app-blue); }
+.ibar .white, .ibar .ghost { min-height: 44px; padding: 10px 16px; font-size: 15px; }
+.tabs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--app-card); border: 1px solid var(--app-line); }
+.tabs2 button { border: 0; background: transparent; color: var(--app-muted); border-radius: 999px; padding: 9px; font-size: 15px; cursor: pointer; }
+.tabs2 button[aria-pressed="true"] { background: #fff; color: #000; }
+.sorted { font-size: 13px; color: var(--app-muted); margin: 0; }
+.ended { opacity: .85; border-style: dashed; }
+textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--app-line); background: var(--app-card-2); color: var(--app-ink); font: inherit; resize: vertical; min-height: 60px; }
+input[type="time"] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--app-line); background: var(--app-card-2); color: var(--app-ink); }
+.err { color: #FF8A80; font-size: 13px; margin: 0; }
+.h-sec { font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 6px 0 0; }
+/* larger-text preview: the app's content reflows at 135% */
+.screen.bigtext .scroll { zoom: 1.35; }
+.screen.bigtext .twobtn { grid-template-columns: 1fr; }
+.screen.bigtext .ev .foot { flex-wrap: wrap; }
+.screen.bigtext .ibar .acts, .screen.bigtext .ibar .acts > * { width: 100%; }
+.controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section>
+    <header class="intro">
+      <div class="eyebrow">Get2Gether · I'd go if…</div>
+      <h1>Say what you'd go to. Someone else can host it.</h1>
+      <p>A clickable prototype of the agreed PRD, built into the current app. Members post ideas, others tap Interested, and anyone can host. If 6 members are interested and nobody hosts within a week, the concierge does.</p>
+    </header>
+    <ol class="journey" id="journey"></ol>
+    <div class="note"><b>Prototype only.</b> People, places and messages are example data, and photos are replaced by colour blocks. Buttons with a dashed amber border stand in for other members' actions. You are Sam. Members, Connections, Messages and Profile are existing screens that this feature doesn't change.</div>
+  </section>
+
+  <div class="stage">
+    <div class="phone" role="region" aria-label="Get2Gether app prototype">
+      <div class="screen" id="screen"></div>
+    </div>
+    <div class="controls"><span>Example week: 7 to 13 December 2026</span><button type="button" data-action="bigtext" aria-pressed="false" id="bigtext-btn">Larger text</button><button type="button" data-action="reset">Start over</button></div>
+    <div class="sr" aria-live="polite" id="live"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const DAYFULL = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+  const DATES = { Mon: "7 Dec", Tue: "8 Dec", Wed: "9 Dec", Thu: "10 Dec", Fri: "11 Dec", Sat: "12 Dec", Sun: "13 Dec" };
+  const PARTS = [
+    { id: "morning", name: "Morning", times: "before 12:00", def: "08:00" },
+    { id: "afternoon", name: "Afternoon", times: "12:00 to 17:00", def: "14:00" },
+    { id: "evening", name: "Evening", times: "after 17:00", def: "19:00" }
+  ];
+  const AREAS = ["Hampstead & Highgate", "Islington & Angel", "Shoreditch & Hackney", "Southbank & Bankside", "Camden & Primrose Hill", "Hyde Park & Kensington", "Clapham & Battersea", "Greenwich", "Richmond"];
+  const GROUPS = {
+    "Active": ["Swimming", "Running", "Walk", "Cycling", "Tennis", "Padel", "Climbing", "Yoga", "Hiking day trip"],
+    "Food & drink": ["Supper", "Brunch", "Coffee", "Drinks", "Wine tasting", "Cooking class", "Food market"],
+    "Culture": ["Gallery visit", "Museum", "Theatre", "Cinema", "Live music", "Comedy", "Book club"],
+    "Social": ["Pub quiz", "Board games", "Dancing", "Volunteering", "Language exchange", "Photography walk"]
+  };
+  const groupOf = (act) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(act)) || "Social";
+  const NAMES = { P: "Priya", M: "Maya", T: "Tom", A: "Aisha", R: "Rob", L: "Leo", K: "Kemi", S: "Sam", J: "Jonas" };
+  const THRESHOLD = 6;
+
+  const STEPS = [
+    { id: "suggest", t: "Suggest something", where: "Gallery → I'd go if… → Suggest", d: "A wish, not a plan: what, where, a rough time and an optional note.", r: "The suggester <b>doesn't commit to organise</b> anything. Their <b>name is shown</b>. The rough time uses the same <b>Morning, Afternoon and Evening</b> as matching." },
+    { id: "interest", t: "Mark interest", where: "Gallery → I'd go if…", d: "Tap Interested on anything you'd go to. Tap again to undo.", r: "Counts are <b>public from the first tap, including 0</b>. That's the hypothesis to test. Listed <b>newest first</b> (an open decision). The button is a <b>toggle</b> that announces its state and the count." },
+    { id: "host", t: "Host a suggestion", where: "Suggestion → Host this", d: "Any member can turn an idea into a live activity.", r: "The host sets the <b>date, time and meeting point</b>, with a cap of <b>6</b>. They <b>didn't have to come up with the idea</b>, and start with visible demand." },
+    { id: "requests", t: "Approve join requests", where: "My plans → Your activity", d: "Interested members ask to join, and the host approves.", r: "Interested members are <b>notified first</b>. Each request <b>needs approval</b>. A declined member <b>isn't told why</b>." },
+    { id: "notified", t: "Interested members hear first", where: "Push notification, as Maya", d: "What an interested member sees when the idea goes live.", r: "<b>Attendees</b> are visible only to members who've asked to join. The <b>exact meeting point</b> only to members who've been approved. Everyone else sees the area." },
+    { id: "concierge", t: "The concierge steps in", where: "Bell → Notifications", d: "6 interested and no host after 7 days.", r: "The concierge <b>privately invites</b> the interested members for the suggested time. The activity is posted only once <b>at least 2 accept</b>, so it's never empty. A \"Not this time\" <b>isn't shown</b> to anyone." },
+    { id: "expiry", t: "Quiet expiry", where: "I'd go if… → Yours", d: "What happens to an idea nobody hosts.", r: "Suggestions <b>expire after 21 days</b>. Only the suggester sees that it ended, and they can post it again." }
+  ];
+
+  const fresh = () => ({
+    screen: "gallery", viewAs: "you", tab: "all", sheet: null, bigtext: S && S.bigtext,
+    ideas: [
+      { id: 4, title: "Beginners' bouldering in Hackney", act: "Climbing", area: "Shoreditch & Hackney", day: "Wed", part: "evening", note: "Never tried it. Happy to be terrible together.", by: "L", ago: "3 hours ago", others: [], me: false, mine: false },
+      { id: 3, title: "A late view at Tate Modern", act: "Gallery visit", area: "Southbank & Bankside", day: "Fri", part: "evening", note: "", by: "M", ago: "Yesterday", others: ["M"], me: false, mine: false },
+      { id: 1, title: "A Sunday swim at Hampstead Ponds", act: "Swimming", area: "Hampstead & Highgate", day: "Sun", part: "morning", note: "Cold water, then coffee at the café after.", by: "P", ago: "2 days ago", others: ["P", "M", "T", "A"], me: false, mine: false },
+      { id: 2, title: "A supper club somewhere new in Islington", act: "Supper", area: "Islington & Angel", day: "Thu", part: "evening", note: "", by: "T", ago: "8 days ago", others: ["T", "A", "R", "L", "K"], me: true, mine: false, concierge: true }
+    ],
+    hosted: null, reqs: {}, viewer: "browsing", invite: "pending", nextId: 5, err: null
+  });
+  let S = null;
+  S = fresh();
+
+  const $screen = document.getElementById("screen");
+  const $journey = document.getElementById("journey");
+  const $live = document.getElementById("live");
+  const say = (m) => { $live.textContent = ""; setTimeout(() => { $live.textContent = m; }, 30); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const part = (id) => PARTS.find((p) => p.id === id);
+  const idea = (id) => S.ideas.find((x) => x.id === +id);
+  const count = (x) => x.others.length + (x.me ? 1 : 0);
+  const when = (x) => `${DAYFULL[x.day]}, ${part(x.part).name.toLowerCase()} (${part(x.part).times})`;
+  const byName = (x) => x.mine ? "you" : NAMES[x.by];
+  const conciergeOn = () => S.invite === "matched";
+
+  const I = {
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.4 7.4 9.5 9.5-7.1 2.1-8.9 4.9-9.5 9.5-.6-4.6-2.4-7.4-9.5-9.5 7.1-2.1 8.9-4.9 9.5-9.5z"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+    hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6.5 7-2.7 0-4.3-1.4-5.6-3.5L3.5 14a1.5 1.5 0 0 1 2.5-1.6L8 15"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.6c2 .6 3.2 2.4 3.5 5.4"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6s-3.8 7.6-8.5 7.6c-1 0-2-.1-2.9-.4L4 20.5l1.4-4A7.3 7.3 0 0 1 3.5 11.1C3.5 6.9 7.3 3.5 12 3.5z"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-5.5-1.5S12 9 12 9zm0 0c2-4 6-4 5.5-1.5S12 9 12 9z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.5L16 9.5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3.5 19c.5-3 2.7-4.6 5.5-4.6s5 1.6 5.5 4.6M14.5 15c2.2-.4 4.7.8 5.5 4"/></svg>'
+  };
+  const small = (svg) => svg.replace('aria-hidden="true"', 'width="14" height="14" aria-hidden="true"');
+  const AVC = { S: "linear-gradient(135deg,#8a6a4f,#2b2018)", M: "linear-gradient(135deg,#6E7FB8,#28304D)", T: "linear-gradient(135deg,#4E8F6A,#1D3326)", P: "linear-gradient(135deg,#B26A7E,#3E1F28)", A: "linear-gradient(135deg,#B8925A,#4A3418)", R: "linear-gradient(135deg,#7A6EB8,#2C2650)", L: "linear-gradient(135deg,#5A9BB0,#1C3640)", K: "linear-gradient(135deg,#B07A5A,#40261A)", J: "linear-gradient(135deg,#8F8F4E,#33331D)" };
+  const av = (l) => `<span class="av" aria-hidden="true" style="background:${AVC[l] || "#333"}">${l}</span>`;
+  const GRAD = { "Active": "linear-gradient(160deg,#24506A,#0B1A24 75%)", "Food & drink": "linear-gradient(160deg,#5a2f1a,#1e120b 75%)", "Culture": "linear-gradient(160deg,#4A3A6A,#15101F 75%)", "Social": "linear-gradient(160deg,#5A4A22,#1C170A 75%)" };
+
+  function tabbar(active) {
+    const tabs = [["gallery", "Gallery", I.spark], ["members", "Members", I.search], ["connections", "Connections", I.people], ["messages", "Messages", I.msg], ["profile", "Profile", '<span class="av" aria-hidden="true"></span>']];
+    return '<nav class="tabbar" aria-label="App tabs">' + tabs.map(([id, l, ic]) =>
+      `<button type="button" data-go="${id}" ${active === id ? 'aria-current="page"' : ""}>${ic}${id === "messages" ? '<span class="badge">26</span>' : ""}<span>${l}</span></button>`).join("") + "</nav>";
+  }
+  const status = '<div class="statusbar" aria-hidden="true"><span>9:41</span><span>5G</span></div>';
+  const backTop = (title, sub, to) => `<div class="top"><button type="button" class="round" data-go="${to}" aria-label="Back">${I.back}</button><div class="titles"><h2 class="h-serif" style="font-size:22px">${title}</h2>${sub ? `<p class="sub small">${sub}</p>` : ""}</div></div>`;
+
+  // ---------- Gallery ----------
+  function vGallery() {
+    const maya = S.viewAs === "maya";
+    const me = maya ? "M" : "S";
+    const pending = S.invite === "pending" && !maya;
+    const live = S.ideas.filter((x) => !x.hosted).length;
+    const top = `<div class="top"><div class="titles"><h2 class="h-serif">The Gallery</h2><p class="sub">Curated events</p></div>
+      <button type="button" class="round" aria-label="Rewards (not in this prototype)">${I.gift}</button>
+      <button type="button" class="round" ${maya ? "" : 'data-go="notifs"'} aria-label="Notifications, ${pending ? "1 invite from the concierge, " : ""}33 new">${I.bell}<span class="count">33</span>${pending ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>
+      <span class="me" aria-hidden="true" style="background:${AVC[me]}">${me}</span></div>`;
+    const nPlans = 1 + (S.hosted && !maya ? 1 : 0) + (conciergeOn() && !maya ? 1 : 0) + (maya && S.viewer === "approved" ? 1 : 0);
+    const next = S.hosted && !maya ? `Next: ${esc(S.hosted.title)}` : "Next: Members' Christmas party, Mayfair";
+    const plans = `<button type="button" class="card plans" ${S.hosted && !maya ? 'data-go="activity"' : ""}>
+      <span class="thumbs" aria-hidden="true"><span style="background:linear-gradient(135deg,#6b3a22,#2a160c)"></span><span style="background:linear-gradient(135deg,#9aa3ad,#3d434a)"></span></span>
+      <span class="t"><b>My plans · ${nPlans}</b><span>${next}</span></span>${I.down}</button>`;
+    const entry = maya ? "" : `<button type="button" class="card ideas-entry" data-go="ideas">
+      <span class="spark">${I.bulb}</span><span><b>I'd go if…</b><span class="s">${live} ideas from members. Say what you'd go to.</span></span>${I.chev}</button>`;
+    const common = `<div class="twobtn"><button type="button" class="outline">Host an Event ${I.chev}</button><button type="button" class="outline">Post a Hangout ${I.chev}</button></div>
+      <div class="search"><div class="field">${I.search}<span>Search events and hangouts…</span></div><button type="button" class="round" aria-label="Filters">${I.filter}</button></div>
+      <div class="cities" aria-hidden="true"><span class="city">All Cities <em>28</em></span><span class="city on">London <em>16</em></span><span class="city">Singapore <em>12</em></span></div>`;
+    const event = `<article class="ev"><div class="img" style="background:linear-gradient(160deg,#5a2f1a,#1e120b 75%)">
+        <span class="cat">Drinks &amp; nightlife</span>
+        <span class="faces" aria-label="103 going">${av("M")}${av("T")}${av("P")}<span class="more">+100</span></span>
+        <h4>Members' Christmas party</h4><span class="loc">${I.pin}Mayfair · London</span></div>
+        <div class="foot"><span class="when">Fri 4 Dec · 19:00</span><button type="button" class="white">Withdraw</button></div></article>`;
+    const hostedCard = S.hosted ? activityCard(maya) : "";
+    const supperCard = conciergeOn() && !maya ? `<article class="ev"><div class="img" style="background:${GRAD["Food & drink"]}">
+        <span class="cat">Hangout · Food &amp; drink</span><span class="going">${I.eye}3 going · 3 spaces</span>
+        <h4>Supper club somewhere new in Islington</h4><span class="loc">${I.pin}Islington &amp; Angel · London</span></div>
+        <div class="foot"><span class="when">Thu 10 Dec · 19:30</span><button type="button" class="white" data-go="notifs">${I.check}Going</button></div>
+        <div class="extra"><div class="row"><span class="chip blue">${small(I.spark)} Hosted by the concierge</span><span class="chip">From Tom's suggestion</span></div></div></article>` : "";
+    const viewas = maya ? `<div class="viewas">Viewing as Maya, who tapped Interested on the swim. Sam (you) is hosting.</div>` : "";
+    return status + `<div class="scroll">${viewas}${top}${plans}${entry}${common}${maya ? hostedCard + event : hostedCard + supperCard + event}</div>` + tabbar("gallery");
+  }
+
+  function activityCard(maya) {
+    const h = S.hosted, x = idea(h.id);
+    const going = 1 + Object.values(S.reqs).filter((v) => v === "approved").length + (maya && S.viewer === "approved" ? 1 : 0);
+    const head = `<div class="img" style="background:${GRAD[groupOf(x.act)]}">
+        <span class="cat">Hangout · ${esc(groupOf(x.act))}</span>
+        <span class="going">${I.eye}${going} going · ${h.cap - going} spaces</span>
+        <h4>${esc(h.title)}</h4><span class="loc">${I.pin}${esc(x.area)} · London</span></div>`;
+    const whenTxt = `${h.day} ${DATES[h.day]} · ${h.time}`;
+    if (!maya) {
+      return `<article class="ev">${head}<div class="foot"><span class="when">${whenTxt}</span><button type="button" class="white" data-go="activity">${I.check}Hosting</button></div>
+        <div class="extra"><div class="row"><span class="chip">From ${esc(byName(x) === "you" ? "your" : byName(x) + "'s")} suggestion</span></div></div></article>`;
+    }
+    let foot, extra = `<div class="row"><span class="chip blue">You were interested</span><span class="chip">From ${esc(byName(x))}'s suggestion</span></div>`;
+    if (S.viewer === "browsing") {
+      foot = `<button type="button" class="white" data-action="ask">${I.arrow}Join</button>`;
+      extra += `<div class="lockline">${I.lock}<span>Ask to join to see who's going. The meeting point is shared once Sam approves you.</span></div>`;
+    } else if (S.viewer === "requested") {
+      foot = `<button type="button" class="white" aria-disabled="true">${I.check}Requested</button>`;
+      const ppl = [["Sam (host)", "S"]].concat(Object.entries(S.reqs).filter(([, v]) => v === "approved").map(([l]) => [NAMES[l], l]));
+      extra += `<div class="small muted">Who's going</div><div class="people">${ppl.map(([nm, l]) => `<span class="person">${av(l)}${esc(nm)}</span>`).join("")}</div>
+        <div class="lockline">${I.lock}<span>Meeting point shared once you're approved.</span></div>
+        <button type="button" class="proto" data-action="viewer-approved">Prototype: Sam approves you</button>`;
+    } else {
+      foot = `<button type="button" class="white">${I.check}Going</button>`;
+      extra += `<div class="status" role="status">You're in. Meet at ${esc(h.place)}, ${h.time}. The group chat is in Messages.</div>`;
+    }
+    return `<article class="ev">${head}<div class="foot"><span class="when">${whenTxt}</span>${foot}</div><div class="extra">${extra}</div></article>`;
+  }
+
+  // ---------- I'd go if… list ----------
+  function ideaCard(x) {
+    const n = count(x);
+    const g = groupOf(x.act);
+    let status = "";
+    if (x.hosted) status = `<span class="chip green">${small(I.check)} Hosted by ${x.hosted === "concierge" ? "the concierge" : "you"}</span>`;
+    else if (x.concierge) status = `<span class="chip blue">${small(I.spark)} Concierge is arranging it</span>`;
+    else if (x.mine) status = `<span class="chip">Your suggestion</span>`;
+    let bar;
+    if (x.hosted === "you") {
+      bar = `<div class="ibar"><span class="cnt">${n} interested · notified</span><div class="acts"><button type="button" class="white" data-go="activity">View your activity</button></div></div>`;
+    } else if (x.hosted === "concierge") {
+      bar = `<div class="ibar"><span class="cnt">${n} interested</span><div class="acts"><button type="button" class="white" data-go="notifs">See the invite</button></div></div>`;
+    } else if (x.concierge) {
+      bar = `<div class="ibar"><span class="cnt" id="cnt-${x.id}">${n} interested</span><div class="acts">
+          <button type="button" class="tog" data-int="${x.id}" aria-pressed="${x.me}" aria-describedby="cnt-${x.id}">${x.me ? I.tick + "Interested" : I.hand + "Interested"}</button>
+          <button type="button" class="ghost" data-go="notifs">Your invite</button></div></div>
+        <p class="small muted" style="margin:0">Nobody hosted it within 7 days, so the concierge has privately invited the ${n} interested members.</p>`;
+    } else {
+      bar = `<div class="ibar"><span class="cnt" id="cnt-${x.id}">${n} interested</span><div class="acts">
+          <button type="button" class="tog" data-int="${x.id}" aria-pressed="${x.me}" aria-describedby="cnt-${x.id}">${x.me ? I.tick + "Interested" : I.hand + "Interested"}</button>
+          <button type="button" class="white" data-host="${x.id}">Host this</button></div></div>`;
+      if (x.mine && n < 3) bar += `<button type="button" class="proto" data-action="bump" data-id="${x.id}">Prototype: 2 members tap Interested</button>`;
+    }
+    return `<article class="idea" aria-labelledby="ih-${x.id}">
+      <div class="row between"><span class="tag">${esc(g)}</span>${status}</div>
+      <div><p class="pre">I'd go if someone organised…</p><h4 id="ih-${x.id}">${esc(x.title)}</h4></div>
+      <p class="meta">${I.pin}<span>${esc(x.area)}</span></p>
+      <p class="meta">${I.clock}<span>${esc(when(x))}</span></p>
+      ${x.note ? `<p class="inote">“${esc(x.note)}”</p>` : ""}
+      <p class="by">Suggested by ${esc(byName(x))} · ${esc(x.ago)}</p>
+      ${bar}</article>`;
+  }
+
+  function vIdeas() {
+    const tabs = `<div class="tabs2" role="group" aria-label="Show"><button type="button" data-tab="all" aria-pressed="${S.tab === "all"}">All ideas</button><button type="button" data-tab="yours" aria-pressed="${S.tab === "yours"}">Yours</button></div>`;
+    let body;
+    if (S.tab === "all") {
+      body = `<p class="sorted">${S.ideas.length} ideas in London · newest first</p>` + S.ideas.map(ideaCard).join("");
+    } else {
+      const mine = S.ideas.filter((x) => x.mine);
+      const ints = S.ideas.filter((x) => x.me && !x.mine);
+      body = `<h3 class="h-sec">Your suggestions</h3>` + (mine.length ? mine.map(ideaCard).join("") : `<p class="small muted" style="margin:0">Nothing live right now.</p>`) +
+        `<article class="idea ended" aria-labelledby="ih-old">
+          <div class="row between"><span class="tag">Social</span><span class="chip">Ended</span></div>
+          <div><p class="pre">I'd go if someone organised…</p><h4 id="ih-old">Board games night in Clapham</h4></div>
+          <p class="meta">${I.clock}<span>Ended on 30 November after 21 days, with 2 interested.</span></p>
+          <div class="lockline">${I.lock}<span>Only you can see this. Nobody was told it ended.</span></div>
+          <button type="button" class="ghost full" data-action="repost">Suggest it again</button></article>` +
+        `<h3 class="h-sec">You're interested in</h3>` + (ints.length ? ints.map(ideaCard).join("") : `<p class="small muted" style="margin:0">Nothing yet.</p>`);
+    }
+    return status + `<div class="scroll">${backTop("I'd go if…", "Ideas from members · London", "gallery")}
+      <p class="small muted" style="margin:0">Say what you'd go to. Anyone can host it. If ${THRESHOLD} members are interested and nobody hosts within a week, the concierge does.</p>
+      <button type="button" class="white full" data-action="suggest">${I.plus}Suggest something</button>
+      ${tabs}${body}</div>` + tabbar("gallery") + sheet();
+  }
+
+  // ---------- sheets ----------
+  function sheet() {
+    if (!S.sheet) return "";
+    const f = S.sheet;
+    const dayOpts = (v) => DAYS.map((d) => `<option value="${d}" ${d === v ? "selected" : ""}>${DAYFULL[d]} ${DATES[d]}</option>`).join("");
+    const partSeg = (v) => `<fieldset><legend>Part of the day</legend><div class="seg">${PARTS.map((p) => `<span><input type="radio" name="part" id="f-part-${p.id}" value="${p.id}" ${p.id === v ? "checked" : ""}><label for="f-part-${p.id}">${p.name}<small>${p.times}</small></label></span>`).join("")}</div></fieldset>`;
+    if (f.kind === "suggest") {
+      return `<div class="sheet-back" data-action="close-bg"><form class="sheet" id="suggestform" role="dialog" aria-modal="true" aria-labelledby="sheet-h" novalidate>
+        <h3 id="sheet-h">I'd go if someone organised…</h3>
+        <label class="f" for="f-title">What would you go to?
+          <input type="text" id="f-title" name="title" value="${esc(f.title || "")}" placeholder="A Sunday swim at Hampstead Ponds" ${f.err ? 'aria-invalid="true" aria-describedby="f-title-err"' : ""}></label>
+        ${f.err ? '<p class="err" id="f-title-err" role="alert">Say what you\'d go to.</p>' : ""}
+        <label class="f" for="f-act">Activity<select id="f-act" name="act">${Object.entries(GROUPS).map(([g, l]) => `<optgroup label="${g}">${l.map((a) => `<option ${a === f.act ? "selected" : ""}>${a}</option>`).join("")}</optgroup>`).join("")}</select></label>
+        <label class="f" for="f-area">Area<select id="f-area" name="area">${AREAS.map((a) => `<option ${a === f.area ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></label>
+        <label class="f" for="f-day">Day<select id="f-day" name="day">${DAYS.map((d) => `<option value="${d}" ${d === f.day ? "selected" : ""}>${DAYFULL[d]}</option>`).join("")}</select></label>
+        ${partSeg(f.part)}
+        <label class="f" for="f-note">Note (optional)<textarea id="f-note" name="note" rows="2" placeholder="Anything that would make it more fun">${esc(f.note || "")}</textarea></label>
+        <div class="lockline">${I.eye}<span>Members see your name and how many are interested. You're not promising to organise it.</span></div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" data-action="close">Cancel</button><button type="submit" class="white">Post suggestion</button></div>
+      </form></div>`;
+    }
+    const x = idea(f.id), n = count(x);
+    return `<div class="sheet-back" data-action="close-bg"><form class="sheet" id="hostform" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+      <h3 id="sheet-h">Host: ${esc(x.title)}</h3>
+      <p class="small muted" style="margin:0">Suggested by ${esc(byName(x))} for ${esc(when(x))} in ${esc(x.area)}.</p>
+      <label class="f" for="h-day">Date<select id="h-day" name="day">${dayOpts(x.day)}</select></label>
+      <label class="f" for="h-time">Start time<input type="time" id="h-time" name="time" value="${part(x.part).def}"></label>
+      <label class="f" for="h-place">Exact meeting point<input type="text" id="h-place" name="place" value="${x.id === 1 ? "Mixed Pond entrance, Hampstead Heath" : ""}" placeholder="Where you'll meet"></label>
+      <label class="f" for="h-cap">Group size, including you<select id="h-cap" name="cap">${[2, 3, 4, 5, 6].map((c) => `<option ${c === 6 ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+      <div class="status">${n ? `The ${n} interested member${n === 1 ? " is" : "s are"} notified first.` : "Members can find it in The Gallery."} Each person sends a join request, and you approve them. Only people you approve see the meeting point.</div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" data-action="close">Cancel</button><button type="submit" class="white">Post activity</button></div>
+    </form></div>`;
+  }
+
+  // ---------- activity (host view) ----------
+  function vActivity() {
+    if (!S.hosted) {
+      return status + `<div class="scroll">${backTop("Your activity", "", "ideas")}<div class="card"><h3>Nothing hosted yet</h3><p class="small muted" style="margin:0 0 12px">Pick a suggestion and tap Host this.</p><button type="button" class="white" data-go="ideas">See ideas</button></div></div>` + tabbar("gallery");
+    }
+    const h = S.hosted, x = idea(h.id);
+    const going = [["You (host)", "S"]].concat(Object.entries(S.reqs).filter(([, v]) => v === "approved").map(([l]) => [NAMES[l], l]));
+    const pend = Object.entries(S.reqs).filter(([, v]) => v === "pending");
+    const declined = Object.entries(S.reqs).filter(([, v]) => v === "declined");
+    const reqHtml = pend.length ? `<div class="card"><h3>${pend.length} request${pend.length > 1 ? "s" : ""} to join</h3>${pend.map(([l]) => `
+        <div style="display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--app-line)">
+          <div class="person">${av(l)}<span>${NAMES[l]}<span class="small muted" style="display:block">${l === x.by ? "Suggested this idea" : "Was interested"}</span></span></div>
+          <div class="twobtn"><button type="button" class="white" data-approve="${l}" aria-label="Approve ${NAMES[l]}">Approve</button><button type="button" class="ghost" data-decline="${l}" aria-label="Decline ${NAMES[l]}">Decline</button></div></div>`).join("")}
+        <p class="small muted" style="margin:6px 0 0">Interested members heard first. After that, the activity is open to all members.</p></div>`
+      : `<div class="status" role="status">No requests waiting. ${count(x)} interested members were notified.</div>`;
+    return status + `<div class="scroll">${backTop("Your activity", "You're hosting", "gallery")}
+      <article class="ev"><div class="img" style="background:${GRAD[groupOf(x.act)]}"><span class="cat">Hangout · ${esc(groupOf(x.act))}</span>
+        <h4>${esc(h.title)}</h4><span class="loc">${I.pin}${esc(h.place || x.area)} · London</span></div>
+        <div class="foot"><span class="when">${h.day} ${DATES[h.day]} · ${h.time}</span><span class="small muted">${going.length} of ${h.cap}</span></div>
+        <div class="extra"><div class="row"><span class="chip">From ${esc(byName(x) === "you" ? "your" : byName(x) + "'s")} suggestion</span></div>
+        <div class="lockline">${I.lock}<span>Only people you approve see the meeting point. Others see ${esc(x.area)}.</span></div></div></article>
+      ${reqHtml}
+      ${declined.length ? `<p class="small muted" style="margin:0">${declined.map(([l]) => NAMES[l]).join(", ")} declined. They're told the activity is full, not who declined.</p>` : ""}
+      <div class="card"><h3>Going</h3><div class="people" style="margin-top:8px">${going.map(([n, l]) => `<span class="person">${av(l)}${esc(n)}</span>`).join("")}</div></div>
+      <button type="button" class="ghost full" data-step="notified">See it as Maya, an interested member</button>
+    </div>` + tabbar("gallery");
+  }
+
+  // ---------- Maya's lock screen ----------
+  function vLock() {
+    const h = S.hosted, x = idea(h.id);
+    return status + `<div class="lock">
+      <div class="time" aria-hidden="true">10:12</div><div class="date" aria-hidden="true">Tuesday 8 December</div>
+      <button type="button" class="push" data-action="open-maya">
+        <span class="app" aria-hidden="true">G2G</span>
+        <span><span class="from"><span>GET2GETHER</span><span>now</span></span>
+        <strong style="display:block">${esc(h.title)} is on</strong>
+        <span class="small" style="display:block">You were interested, so you're hearing first. Sam is hosting on ${DAYFULL[h.day]} ${DATES[h.day]} in ${esc(x.area)}.</span></span>
+      </button>
+      <p class="small" style="text-align:center;margin:0;color:#BDBDBD">Viewing as Maya. Tap the notification to open the app.</p>
+    </div>`;
+  }
+
+  // ---------- concierge invite ----------
+  function vNotifs() {
+    const facts = `<dl class="facts"><dt>Idea</dt><dd>Supper club somewhere new, suggested by Tom</dd><dt>When</dt><dd>Thu 10 Dec, evening (after 17:00)</dd><dt>Where</dt><dd>Islington &amp; Angel</dd><dt>Interested</dt><dd>6 members, including you</dd></dl>`;
+    let inv;
+    if (S.invite === "pending") {
+      inv = `<span class="chip blue">${small(I.spark)} From the concierge</span>
+        <div class="big">Nobody has hosted the Islington supper club yet, so I'll host it. Can you make Thursday evening?</div>${facts}
+        <div class="lockline">${I.lock}<span>Only the 6 interested members get this invite. Nothing is posted until at least 2 say yes.</span></div>
+        <div class="twobtn"><button type="button" class="white" data-action="accept">I'm in</button><button type="button" class="ghost" data-action="ignore">Not this time</button></div>
+        <p class="small muted" style="margin:0">If you choose "Not this time", nobody is told.</p>`;
+    } else if (S.invite === "waiting") {
+      inv = `<span class="chip blue">You said yes</span><div class="big">Thanks. Waiting for one more person.</div>${facts}
+        <div class="status" role="status">It's posted once at least 2 people say yes. If not enough people can make it, nothing is posted and nobody is told.</div>
+        <button type="button" class="proto" data-action="others-accept">Prototype: Aisha and Rob say yes</button>`;
+    } else if (S.invite === "matched") {
+      inv = `<span class="chip green">${small(I.check)} It's on</span><div class="big">Supper club, Thursday 10 December, 19:30.</div>
+        <p style="margin:0">You, Aisha and Rob are going. The concierge is hosting and has booked a table at a new place on Upper Street. The other interested members can still ask to join, up to 6 people.</p>
+        <button type="button" class="white full" data-go="gallery">See it in The Gallery</button>`;
+    } else {
+      inv = `<span class="chip">Not this time</span><div class="big">Done. Nobody has been told.</div>
+        <p style="margin:0">You stay interested in the idea, and you'll hear if it's on another time.</p><button type="button" class="ghost full" data-action="undo-ignore">Changed my mind</button>`;
+    }
+    const old = [["Your request to join Late view: Old Masters is waiting for the host.", "2h"], ["3 members you follow are going to the Members' Christmas party.", "Yesterday"]]
+      .map(([t, w]) => `<div class="notif"><span class="ic">${I.bell}</span><span>${t}<span class="small muted" style="display:block">${w}</span></span></div>`).join("");
+    return status + `<div class="scroll">${backTop("Notifications", "", "gallery")}
+      <div class="card" style="display:grid;gap:12px;border-color:#26476F">${inv}</div><div>${old}</div></div>` + tabbar("gallery");
+  }
+
+  function vPlaceholder(name, tab) {
+    return status + `<div class="scroll"><div class="top"><div class="titles"><h2 class="h-serif">${name}</h2></div></div>
+      <div class="card"><h3>Existing app screen</h3><p class="small muted" style="margin:0 0 12px">${name} isn't changed by this feature, so it isn't part of the prototype.</p><button type="button" class="white" data-go="gallery">Back to The Gallery</button></div></div>` + tabbar(tab);
+  }
+
+  const VIEWS = { gallery: vGallery, ideas: vIdeas, activity: vActivity, lock: vLock, notifs: vNotifs,
+    members: () => vPlaceholder("Members", "members"), connections: () => vPlaceholder("Connections", "connections"), messages: () => vPlaceholder("Messages", "messages"), profile: () => vPlaceholder("Profile", "profile") };
+
+  function currentStep() {
+    if (S.screen === "lock" || (S.screen === "gallery" && S.viewAs === "maya")) return "notified";
+    if (S.screen === "notifs") return "concierge";
+    if (S.screen === "activity") return "requests";
+    if (S.screen === "ideas") {
+      if (S.sheet && S.sheet.kind === "suggest") return "suggest";
+      if (S.sheet && S.sheet.kind === "host") return "host";
+      return S.tab === "yours" ? "expiry" : "interest";
+    }
+    return null;
+  }
+  function renderJourney() {
+    const cur = currentStep();
+    $journey.innerHTML = STEPS.map((s, i) => `<li><button type="button" data-step="${s.id}" ${cur === s.id ? 'aria-current="step"' : ""}>
+      <span class="n">${i + 1}</span><span><strong>${s.t}</strong><span class="where">${s.where}</span><span class="d">${s.d}</span><span class="rule">${s.r}</span></span></button></li>`).join("");
+  }
+  function render(focusSel) {
+    $screen.classList.toggle("bigtext", !!S.bigtext);
+    $screen.innerHTML = VIEWS[S.screen]();
+    renderJourney();
+    const f = focusSel && $screen.querySelector(focusSel);
+    if (f) f.focus();
+  }
+  function top() { const sc = $screen.querySelector(".scroll"); if (sc) sc.scrollTop = 0; }
+  function go(id) { S.screen = id; S.sheet = null; if (id !== "gallery") S.viewAs = "you"; else if (S.viewAs === "maya") S.viewAs = "you"; render(); top(); say(id === "ideas" ? "I'd go if…" : id); }
+  function ensureHosted() {
+    if (S.hosted) return;
+    const x = idea(1);
+    x.hosted = "you";
+    S.hosted = { id: 1, title: x.title.replace(/^A /, ""), day: "Sun", time: "08:00", place: "Mixed Pond entrance, Hampstead Heath", cap: 6 };
+    S.reqs = { P: "pending", M: "pending" };
+  }
+  function step(id) {
+    S.viewAs = "you"; S.sheet = null;
+    switch (id) {
+      case "suggest": S.screen = "ideas"; S.tab = "all"; S.sheet = { kind: "suggest", act: "Swimming", area: AREAS[0], day: "Sun", part: "morning" }; render("#f-title"); break;
+      case "interest": S.screen = "ideas"; S.tab = "all"; render(); top(); break;
+      case "host": S.screen = "ideas"; S.tab = "all"; if (S.hosted) { S.screen = "activity"; render(); break; } S.sheet = { kind: "host", id: 1 }; render("#h-day"); break;
+      case "requests": ensureHosted(); S.screen = "activity"; render(); top(); break;
+      case "notified": ensureHosted(); S.screen = "lock"; S.viewer = "browsing"; render(); break;
+      case "concierge": S.screen = "notifs"; render(); top(); break;
+      case "expiry": S.screen = "ideas"; S.tab = "yours"; render(); top(); break;
+    }
+    say(STEPS.find((s) => s.id === id).t);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go],[data-step],[data-action],[data-int],[data-host],[data-tab],[data-approve],[data-decline]");
+    if (!t) return;
+    if (t.dataset.step) return step(t.dataset.step);
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.tab) { S.tab = t.dataset.tab; render(`[data-tab="${S.tab}"]`); return say(S.tab === "all" ? "All ideas" : "Your ideas"); }
+    if (t.dataset.int) {
+      const x = idea(t.dataset.int); x.me = !x.me;
+      render(`[data-int="${x.id}"]`);
+      return say(`${x.me ? "Interested" : "No longer interested"}. ${count(x)} members interested.`);
+    }
+    if (t.dataset.host) { S.sheet = { kind: "host", id: +t.dataset.host }; return render("#h-day"); }
+    if (t.dataset.approve) { S.reqs[t.dataset.approve] = "approved"; render(); return say(`${NAMES[t.dataset.approve]} approved. They can now see the meeting point.`); }
+    if (t.dataset.decline) { S.reqs[t.dataset.decline] = "declined"; render(); return say(`${NAMES[t.dataset.decline]} declined.`); }
+    const a = t.dataset.action;
+    if (a === "close-bg" && e.target !== t) return;
+    switch (a) {
+      case "reset": { const b = S.bigtext; S = fresh(); S.bigtext = b; render(); return say("Prototype reset"); }
+      case "bigtext": S.bigtext = !S.bigtext; t.setAttribute("aria-pressed", S.bigtext); render(); return say(S.bigtext ? "Larger text on" : "Larger text off");
+      case "suggest": S.sheet = { kind: "suggest", act: "Swimming", area: AREAS[0], day: "Sun", part: "morning" }; return render("#f-title");
+      case "repost": S.tab = "all"; S.sheet = { kind: "suggest", title: "Board games night in Clapham", act: "Board games", area: "Clapham & Battersea", day: "Thu", part: "evening" }; return render("#f-title");
+      case "close": case "close-bg": S.sheet = null; return render();
+      case "bump": { const x = idea(t.dataset.id); x.others.push(...["K", "J"].filter((l) => !x.others.includes(l))); render(); return say(`${count(x)} members interested`); }
+      case "accept": S.invite = "waiting"; render(); return say("You said yes. Waiting for one more person.");
+      case "ignore": S.invite = "ignored"; render(); return say("Not this time. Nobody has been told.");
+      case "undo-ignore": S.invite = "pending"; return render();
+      case "others-accept": S.invite = "matched"; idea(2).hosted = "concierge"; idea(2).concierge = false; render(); return say("It's on. The concierge has posted the supper club.");
+      case "open-maya": S.screen = "gallery"; S.viewAs = "maya"; render(); top(); return say("Viewing The Gallery as Maya");
+      case "ask": S.viewer = "requested"; render(); return say("Requested. You can now see who's going.");
+      case "viewer-approved": S.viewer = "approved"; S.reqs.M = "approved"; render(); return say("Approved. Meeting point shown.");
+    }
+  });
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    if (e.target.id === "suggestform") {
+      const title = (fd.get("title") || "").trim();
+      const vals = { kind: "suggest", title, act: fd.get("act"), area: fd.get("area"), day: fd.get("day"), part: fd.get("part"), note: (fd.get("note") || "").trim() };
+      if (!title) { S.sheet = Object.assign(vals, { err: true }); render("#f-title"); return say("Say what you'd go to."); }
+      S.ideas.unshift({ id: S.nextId++, title: title.charAt(0).toUpperCase() + title.slice(1), act: vals.act, area: vals.area, day: vals.day, part: vals.part, note: vals.note, by: "S", ago: "Just now", others: [], me: false, mine: true });
+      S.sheet = null; S.tab = "all"; render(); top();
+      return say("Suggestion posted. 0 interested so far.");
+    }
+    if (e.target.id === "hostform") {
+      const x = idea(S.sheet.id);
+      x.hosted = "you";
+      S.hosted = { id: x.id, title: x.title.replace(/^A /, ""), day: fd.get("day"), time: fd.get("time") || part(x.part).def, place: (fd.get("place") || "").trim() || x.area, cap: +fd.get("cap") };
+      const cand = x.others.filter((l) => l !== "S").slice(0, 2);
+      S.reqs = {}; cand.forEach((l) => { S.reqs[l] = "pending"; });
+      S.sheet = null; S.screen = "activity"; render(); top();
+      return say(`Activity posted. ${count(x)} interested members notified.`);
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) { S.sheet = null; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
